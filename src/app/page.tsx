@@ -14,15 +14,15 @@ export default function Home() {
       </a>
       <div className="concept">
         <span>ДИЗАЙН-КОНЦЕПЦИЯ / 02</span>
-        <span>Название, проекты и расписание — примеры</span>
+        <span>Проекты и расписание — примеры</span>
         <ThemeToggle />
       </div>
       <header className="nav">
-        <a href="#" className="brand" aria-label="Сигнал — главная">
+        <a href="#" className="brand" aria-label="eyecatcher — главная">
           <svg viewBox="0 0 38 38" aria-hidden="true">
             <path d="M2 23h6l4-15 7 26 7-30 5 19h5"></path>
           </svg>
-          СИГНАЛ
+          eyecatcher
           <span className="brand-small">
             ВИДЕОСТУДИЯ
             <br />
@@ -90,7 +90,7 @@ export default function Home() {
               <span>СЪЁМКА → МОНТАЖ → ТВОЙ КАНАЛ ↗</span>
             </div>
             <div className="photo-stamp">
-              S<span>↗</span>
+              e<span>↗</span>
               <small>
                 MAKE
                 <br />
@@ -358,7 +358,7 @@ export default function Home() {
       </main>
       <footer>
         <a className="brand" href="#">
-          ↯ СИГНАЛ
+          ↯ eyecatcher
         </a>
         <span>ВИДЕОСТУДИЯ ДЛЯ БЛОГЕРОВ</span>
         <span>КОНЦЕПЦИЯ / 2026</span>

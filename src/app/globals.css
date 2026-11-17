@@ -1575,3 +1575,17 @@ dialog textarea:focus-visible {
     gap: 9px;
   }
 }
+
+/* eyecatcher wordmark */
+.brand {
+  letter-spacing: -0.06em;
+}
+@media (max-width: 600px) {
+  .brand {
+    font-size: 24px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 25px;
+  }
+}

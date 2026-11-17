@@ -3,7 +3,7 @@ import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "СИГНАЛ — видеостудия для блогеров · концепция",
+  title: "eyecatcher — видеостудия для блогеров · концепция",
   description:
     "Съёмка видео для блога, видеоподкасты, интервью и монтаж. Демонстрационная версия сайта студии.",
   robots: { index: false, follow: false },
