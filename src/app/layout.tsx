@@ -1,0 +1,22 @@
+import type { Metadata, Viewport } from "next";
+import "./fonts.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "СИГНАЛ — видеостудия для блогеров · концепция",
+  description:
+    "Съёмка видео для блога, видеоподкасты, интервью и монтаж. Демонстрационная версия сайта студии.",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { themeColor: "#252723" };
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="ru">
+      <body>{children}</body>
+    </html>
+  );
+}

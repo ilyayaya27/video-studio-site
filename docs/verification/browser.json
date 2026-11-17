@@ -1,0 +1,20 @@
+{
+  "browser": "Chromium",
+  "widths": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "visitor_timezone": "America/Los_Angeles",
+  "booking_timezone": "Europe/Moscow",
+  "unit_tests": 5,
+  "react_hydration_errors": [],
+  "external_requests": [],
+  "format_anchor_updates_state": true,
+  "booking_and_reset": true,
+  "week_navigation": true,
+  "inquiry_dialog": true,
+  "theme_persistence": true,
+  "not_found_page": true
+}

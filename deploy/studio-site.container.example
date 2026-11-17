@@ -1,0 +1,32 @@
+# TEMPLATE ONLY. Replace the image reference; install as studio-site.container
+# in the dedicated rootless user's ~/.config/containers/systemd/ directory.
+[Unit]
+Description=Video studio website (separate from existing music-pi services)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Container]
+Image=ghcr.io/replace-owner/replace-repository@sha256:REPLACE_IMAGE_DIGEST
+ContainerName=studio-site
+PublishPort=127.0.0.1:3100:3000
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=NODE_OPTIONS=--max-old-space-size=384
+NoNewPrivileges=true
+DropCapability=all
+# The image runs as a non-root user; no host files or application secrets mounted.
+# Container cgroup limits complement the whole service limits below.
+PodmanArgs=--memory=768m --cpus=1 --pids-limit=256
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+TimeoutStopSec=30
+MemoryMax=900M
+CPUQuota=125%
+
+[Install]
+WantedBy=default.target

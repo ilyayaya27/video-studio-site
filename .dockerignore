@@ -1,0 +1,16 @@
+.git
+.github
+.next
+node_modules
+out
+coverage
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+*.log
+docs
+deploy
+AGENTS.md
+README.md

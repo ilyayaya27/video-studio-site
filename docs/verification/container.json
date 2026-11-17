@@ -1,0 +1,13 @@
+{
+  "image": "localhost/video-studio-site:check",
+  "architecture": "amd64 (local host)",
+  "http": 200,
+  "runtime_user": "1001",
+  "memory_limit_bytes": 805306368,
+  "cpu_limit": 1000000000,
+  "browser_errors": [],
+  "failed_resources": [],
+  "booking_dialog": true,
+  "arm64_runtime_tested": false,
+  "server_changed": false
+}
