@@ -723,19 +723,24 @@ export default function LiveBooking({
                     : `Стоимость: ${new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(service.priceRub)}`}
                 </span>
               </div>
-              {!availabilityOnly && <button
+              <button
                 id="book"
                 type="button"
                 className="button"
-                disabled={!validSelection}
-                onClick={openDialog}
+                disabled={availabilityOnly || !validSelection}
+                aria-describedby={availabilityOnly ? "booking-disclaimer" : undefined}
+                onClick={availabilityOnly ? undefined : openDialog}
               >
-                {validSelection
-                  ? "Продолжить"
-                  : "Выбери свободное время"}{" "}
-                <span aria-hidden="true">{validSelection ? "↗" : "↑"}</span>
-              </button>}
-              <span className="booking-disclaimer">
+                {availabilityOnly
+                  ? "Забронировать"
+                  : validSelection
+                    ? "Продолжить"
+                    : "Выбери свободное время"}
+                {!availabilityOnly && (
+                  <span aria-hidden="true">{validSelection ? " ↗" : " ↑"}</span>
+                )}
+              </button>
+              <span id="booking-disclaimer" className="booking-disclaimer">
                 {availabilityOnly
                   ? "Онлайн-запись пока закрыта."
                   : requestMode
