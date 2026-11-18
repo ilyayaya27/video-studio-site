@@ -312,6 +312,20 @@ try {
   assert.equal((await changeRequest(secondRequest.data.booking.id, "confirmed")).status, 409);
   assert.equal((await changeRequest(firstRequest.id, "cancelled")).status, 200);
   assert.equal(await slotAvailable(), true);
+  const preview = await request("/api/booking-preview", {
+    method: "POST",
+    body: { ...body, customerName: "Борис Доу", idempotencyKey: randomUUID() },
+  });
+  assert.equal(preview.status, 201);
+  const previewBooking = preview.data.booking;
+  ids.push(previewBooking.id);
+  assert.equal(previewBooking.isTest, true);
+  assert.equal(previewBooking.status, "pending");
+  assert.equal(await slotAvailable(), true);
+  assert.equal((await changeRequest(previewBooking.id, "confirmed")).status, 200);
+  assert.equal(await slotAvailable(), false);
+  assert.equal((await changeRequest(previewBooking.id, "cancelled")).status, 200);
+  assert.equal(await slotAvailable(), true);
   assert.equal(
     (
       await request("/api/admin/hours", {
@@ -448,6 +462,7 @@ try {
         "booking-validation",
         "booking-contacts-admin-only",
         "request-to-manual-confirmation",
+        "private-preview-to-manual-confirmation",
         "request-body-limit",
         "schedule-conflict",
         "cancel-and-release",

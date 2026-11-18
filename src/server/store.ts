@@ -351,12 +351,14 @@ export async function getAvailability(input: {
 
 export async function createBooking(
   value: unknown,
-  mode: "private" | "public" = "private",
+  mode: "private" | "public" | "preview" = "private",
 ): Promise<{ booking: BookingReceipt; replayed: boolean }> {
   const input = bookingInput(value);
-  const isTest = mode === "private";
+  const isTest = mode !== "public";
+  const pending = mode !== "private";
   // Hash normalized input so a formatted phone number or Telegram spelling can replay the same request.
   const fingerprint = createHash("sha256")
+    .update(mode === "preview" ? "preview:" : "")
     .update(JSON.stringify(input))
     .digest("hex");
   return mutate(async (client) => {
@@ -385,7 +387,7 @@ export async function createBooking(
       startsAt,
       input.durationMinutes,
     );
-    if (!isTest) {
+    if (pending) {
       // Pending requests don't occupy the slot, but a request for occupied time is rejected.
       const occupied = await client.query(
         `SELECT 1 FROM studio_reservations WHERE resource_id=$1 AND status='confirmed'
@@ -417,7 +419,7 @@ export async function createBooking(
         service.priceRub,
         input.idempotencyKey,
         fingerprint,
-        isTest ? "confirmed" : "pending",
+        pending ? "pending" : "confirmed",
         isTest,
       ],
     );

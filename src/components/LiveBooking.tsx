@@ -112,12 +112,14 @@ function userError(error: unknown, fallback: string) {
 
 export default function LiveBooking({
   requestPolicyUrl,
+  requestPreview = false,
   availabilityOnly = false,
 }: {
   requestPolicyUrl?: string;
+  requestPreview?: boolean;
   availabilityOnly?: boolean;
 }) {
-  const requestMode = Boolean(requestPolicyUrl);
+  const requestMode = requestPreview || Boolean(requestPolicyUrl);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogRevision, setCatalogRevision] = useState(0);
@@ -134,7 +136,7 @@ export default function LiveBooking({
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityRevision, setAvailabilityRevision] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
-  const [customerName, setCustomerName] = useState("");
+  const [customerName, setCustomerName] = useState(requestPreview ? "Борис Доу" : "");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerTelegram, setCustomerTelegram] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -339,7 +341,7 @@ export default function LiveBooking({
   function onDialogClosed() {
     if (receipt) {
       setReceipt(null);
-      setCustomerName("");
+      setCustomerName(requestPreview ? "Борис Доу" : "");
       setCustomerPhone("");
       setCustomerTelegram("");
       idempotencyRef.current = null;
@@ -386,7 +388,11 @@ export default function LiveBooking({
         idempotencyKey: idempotencyRef.current.key,
       };
       const response = await fetch(
-        requestMode ? "/api/public/requests" : "/api/bookings",
+        requestPreview
+          ? "/api/booking-preview"
+          : requestMode
+            ? "/api/public/requests"
+            : "/api/bookings",
         {
           method: "POST",
           credentials: requestMode ? "omit" : "same-origin",
@@ -396,7 +402,10 @@ export default function LiveBooking({
         },
       );
       const result = await jsonResponse<{ booking: BookingReceipt }>(response);
-      if (!result.booking?.reference || result.booking.isTest !== !requestMode)
+      if (
+        !result.booking?.reference ||
+        result.booking.isTest !== (requestPreview || !requestMode)
+      )
         throw new Error("Invalid receipt");
       setReceipt(result.booking);
       setAvailabilityRevision((value) => value + 1);
@@ -831,7 +840,7 @@ export default function LiveBooking({
                   maxLength={120}
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
-                  placeholder="Как к тебе обращаться"
+                  placeholder={requestPreview ? "Борис Доу" : "Как к тебе обращаться"}
                 />
                 <label htmlFor="booking-customer-phone">Телефон</label>
                 <input
@@ -867,6 +876,8 @@ export default function LiveBooking({
                         Политика обработки персональных данных
                       </a>
                     </>
+                  ) : requestPreview ? (
+                    "Для проверки используй вымышленные контакты."
                   ) : (
                     "Контакты будут доступны администратору студии."
                   )}
