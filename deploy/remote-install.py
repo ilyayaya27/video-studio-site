@@ -76,7 +76,7 @@ def main():
     command(['systemctl','daemon-reload'],'reload own unit definitions')
     command(['systemctl','start','eyecatcher-db.service'],'start isolated database')
     def db_ready():
-        r=subprocess.run(['podman','exec','eyecatcher-db','pg_isready','-U','postgres','-d','postgres'],capture_output=True)
+        r=subprocess.run(['podman','exec','eyecatcher-db','pg_isready','-h','127.0.0.1','-U','postgres','-d','postgres'],capture_output=True)
         return r.returncode==0
     wait_for(db_ready,'PostgreSQL')
     role=command(['podman','exec','eyecatcher-db','psql','-U','postgres','-d','postgres','-Atc',"SELECT count(*) FROM pg_roles WHERE rolname='eyecatcher'"],'check application role')

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Explicit operator command: install the verified ARM64 private test release on music-pi."""
-import argparse,datetime,hashlib,html,json,pathlib,secrets,shlex,subprocess,sys
+import argparse,datetime,hashlib,html,json,os,pathlib,secrets,shlex,subprocess,sys,tempfile
 root=pathlib.Path(__file__).resolve().parent.parent
 parser=argparse.ArgumentParser();parser.add_argument('--archive',required=True,type=pathlib.Path);parser.add_argument('--release',required=True)
 args=parser.parse_args()
@@ -27,8 +27,12 @@ receipt=json.loads(result.stdout)
 (root/'docs/verification/deployment.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
 # The random bootstrap token is sent only to this owner-readable local handoff, never chat/CLI/source.
 link=origin+'/admin/setup#token='+token
-handoff=pathlib.Path('/tmp/eyecatcher-admin-setup.html')
+handoff_dir=pathlib.Path.home()/'.local/share/eyecatcher'
+handoff_dir.mkdir(parents=True,exist_ok=True,mode=0o700)
+handoff_dir.chmod(0o700)
+handoff=handoff_dir/'admin-setup.html'
 text='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url='+html.escape(link,quote=True)+'"><title>eyecatcher — настройка доступа</title><a href="'+html.escape(link,quote=True)+'">Открыть одноразовую настройку админки</a></html>'
-with handoff.open('w')as f:f.write(text)
-handoff.chmod(0o600)
+with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=handoff_dir,delete=False) as file:
+    file.write(text)
+os.replace(file.name,handoff)
 print(json.dumps({'status':receipt['status'],'url':origin,'release':args.release,'admin_setup_local_file':str(handoff),'real_payments':False},ensure_ascii=False))
