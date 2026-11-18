@@ -1,0 +1,10 @@
+[Unit]
+Description=Encrypted eyecatcher test database backup
+Requires=eyecatcher-db.service
+After=eyecatcher-db.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/eyecatcher-db-backup
+UMask=0077
+TimeoutStartSec=120

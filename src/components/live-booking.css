@@ -1,0 +1,113 @@
+.live-booking .live-test-notice {
+  margin: -15px 0 30px;
+  max-width: 850px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.live-booking .slots {
+  flex-wrap: wrap;
+}
+.live-booking .slots button {
+  flex: 0 1 calc(20% - 6px);
+  min-width: 55px;
+}
+.live-date-picker,
+.live-duration-select {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.live-date-picker input,
+.live-duration-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  padding: 10px 12px;
+}
+.live-booking .durations {
+  flex-wrap: wrap;
+}
+.live-booking .durations button {
+  min-width: 75px;
+}
+.live-booking .live-error,
+.live-booking-dialog .live-error {
+  color: var(--ink);
+  border-left: 3px solid var(--accent);
+  padding: 12px 15px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.live-booking-dialog .live-error {
+  color: var(--black);
+  border-color: #ad3517;
+}
+.live-booking-dialog {
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+}
+.live-booking-dialog h2 {
+  font-size: 52px;
+}
+.live-booking-dialog fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.live-booking-dialog input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 12px;
+  margin: 0 0 18px;
+  background: #f4f4eb;
+  color: var(--black);
+  border: 1px solid #838b7b;
+  border-radius: 0;
+  font:
+    14px/1.5 "Golos Text",
+    sans-serif;
+}
+.live-booking-dialog input:focus-visible,
+.live-booking .live-date-picker input:focus-visible,
+.live-booking .live-duration-select select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.live-booking-dialog .button {
+  width: 100%;
+}
+.live-booking-dialog .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.live-booking-dialog .live-receipt-reference {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .live-booking .live-test-notice {
+    margin-top: -5px;
+  }
+  .live-booking-dialog {
+    padding: 28px 23px;
+  }
+  .live-booking-dialog h2 {
+    font-size: 43px;
+  }
+  .live-booking .slots button {
+    flex-basis: calc(25% - 5px);
+  }
+}
+
+.live-booking .booking-summary {
+  overflow-wrap: anywhere;
+}

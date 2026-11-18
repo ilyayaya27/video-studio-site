@@ -1,0 +1,28 @@
+[Unit]
+Description=eyecatcher private test web application
+Requires=eyecatcher-db.service
+After=eyecatcher-db.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Container]
+Image=localhost/eyecatcher:REPLACE_RELEASE
+ContainerName=eyecatcher-app
+Network=eyecatcher.network
+PublishPort=127.0.0.1:3100:3000
+EnvironmentFile=/etc/eyecatcher/application.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=NODE_OPTIONS=--max-old-space-size=256
+NoNewPrivileges=true
+DropCapability=all
+PodmanArgs=--memory=768m --cpus=1 --pids-limit=256
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

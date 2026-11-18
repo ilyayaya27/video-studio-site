@@ -1,0 +1,17 @@
+{
+  "real_database": true,
+  "setup_and_session": true,
+  "fragment_removed": true,
+  "public_test_booking_saved": true,
+  "admin_sees_booking": true,
+  "admin_cancellation": true,
+  "responsive": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "visitor_timezone": "America/Los_Angeles",
+  "studio_timezone": "Europe/Moscow",
+  "browser_errors": []
+}

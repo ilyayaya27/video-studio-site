@@ -1,0 +1,22 @@
+[Unit]
+Description=eyecatcher isolated PostgreSQL (private test)
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Container]
+Image=docker.io/library/postgres:16-alpine
+ContainerName=eyecatcher-db
+Network=eyecatcher.network
+EnvironmentFile=/etc/eyecatcher/database.env
+Volume=/srv/music/eyecatcher/postgres:/var/lib/postgresql/data:Z
+Exec=postgres -c shared_buffers=64MB -c max_connections=25 -c work_mem=4MB
+PodmanArgs=--memory=384m --cpus=1 --pids-limit=160
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily eyecatcher encrypted database backup
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

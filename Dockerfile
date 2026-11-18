@@ -24,6 +24,8 @@ RUN groupadd --system --gid 1001 nextjs \
 COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nextjs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nextjs /app/public ./public
+COPY --from=builder --chown=nextjs:nextjs /app/migrations ./migrations
+COPY --from=builder --chown=nextjs:nextjs /app/scripts/migrate.mjs /app/scripts/seed.mjs ./scripts/
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]

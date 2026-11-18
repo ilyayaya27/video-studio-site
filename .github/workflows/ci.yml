@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_image:
-        description: Build and publish the ARM64 image to GHCR; does not deploy to music-pi
+        description: Prepare private ARM64 deployment archive; does not deploy to music-pi
         type: boolean
         default: false
         required: true
@@ -24,6 +24,24 @@ jobs:
     name: Typecheck, test and production build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_DB: eyecatcher_test
+          POSTGRES_PASSWORD: isolated-ci-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studio -d eyecatcher_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://studio:isolated-ci-test-only@127.0.0.1:5432/eyecatcher_test
+      TEST_DATABASE_URL: postgresql://studio:isolated-ci-test-only@127.0.0.1:5432/eyecatcher_test
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -33,19 +51,22 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run test:database
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm run test:http
 
   publish-image:
-    name: Publish ARM64 image on explicit request
+    name: Prepare ARM64 archive on explicit request
     needs: check
     if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Lowercase registry path
@@ -54,22 +75,23 @@ jobs:
         run: printf 'name=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         id: build
         with:
           context: .
           platforms: linux/arm64
-          push: true
-          tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+          push: false
+          outputs: type=oci,dest=/tmp/eyecatcher-arm64.tar
+          tags: localhost/eyecatcher:sha-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Record immutable image reference
-        env:
-          IMAGE_NAME: ${{ steps.image.outputs.name }}
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: printf '### Prepared image\n`%s@%s`\n\nNot deployed to music-pi.\n' "$IMAGE_NAME" "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain private deployment archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: eyecatcher-arm64
+          path: /tmp/eyecatcher-arm64.tar
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Record deployment scope
+        run: printf 'ARM64 archive prepared for this commit. Not deployed automatically.\n' >> "$GITHUB_STEP_SUMMARY"

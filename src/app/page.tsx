@@ -1,3 +1,4 @@
+import LiveBooking from "@/components/LiveBooking";
 import Booking from "@/components/Booking";
 import {
   FormatLink,
@@ -6,7 +7,10 @@ import {
   ThemeToggle,
 } from "@/components/StudioControls";
 
+export const dynamic = "force-dynamic";
+
 export default function Home() {
+  const useDatabase = process.env.BOOKING_MODE === "database";
   return (
     <>
       <a href="#main" className="skip-link">
@@ -14,7 +18,11 @@ export default function Home() {
       </a>
       <div className="concept">
         <span>ДИЗАЙН-КОНЦЕПЦИЯ / 02</span>
-        <span>Проекты и расписание — примеры</span>
+        <span>
+          {useDatabase
+            ? "Тестовая запись · реальные оплаты отключены"
+            : "Проекты и расписание — примеры"}
+        </span>
         <ThemeToggle />
       </div>
       <header className="nav">
@@ -345,7 +353,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <Booking />
+        {useDatabase ? <LiveBooking /> : <Booking />}
         <section className="outro">
           <div className="outro-top">
             <span>ХОЧЕШЬ ОБСУДИТЬ ИДЕЮ?</span>
