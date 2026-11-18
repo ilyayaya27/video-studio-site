@@ -118,11 +118,13 @@ function userError(error: unknown, fallback: string) {
 export default function LiveBooking({
   requestPolicyUrl,
   requestPreview = false,
+  sampleOnly = false,
   availabilityOnly = false,
   initialSelection,
 }: {
   requestPolicyUrl?: string;
   requestPreview?: boolean;
+  sampleOnly?: boolean;
   availabilityOnly?: boolean;
   initialSelection?: BookingSelection;
 }) {
@@ -151,9 +153,6 @@ export default function LiveBooking({
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
   const pendingFormat = useRef<string | null>(initialSelection?.serviceId ?? null);
   const selectionToRestore = useRef(initialSelection);
-  const [handoffToken, setHandoffToken] = useState<string | null>(null);
-  const [handoffError, setHandoffError] = useState("");
-  const [handoffLoading, setHandoffLoading] = useState(false);
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(
     null,
@@ -196,16 +195,6 @@ export default function LiveBooking({
       setDay(date);
     }
   }, []);
-
-  useEffect(() => {
-    if (!availabilityOnly) return;
-    const token = window.location.hash.match(/^#booking-preview=([a-f0-9]{64})$/)?.[1];
-    if (token) {
-      setHandoffToken(token);
-      window.history.replaceState(window.history.state, "", "#booking");
-      document.getElementById("booking")?.scrollIntoView();
-    }
-  }, [availabilityOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -377,32 +366,6 @@ export default function LiveBooking({
     dialogRef.current?.showModal();
   }
 
-  async function continueInPreview() {
-    if (!handoffToken || !validSelection || !selectedSlot || handoffLoading) return;
-    setHandoffLoading(true);
-    setHandoffError("");
-    try {
-      const response = await fetch("/api/booking-preview-link", {
-        headers: { Authorization: `Bearer ${handoffToken}` },
-        credentials: "omit",
-        cache: "no-store",
-      });
-      const { href } = await jsonResponse<{ href: string }>(response);
-      const target = new URL(href);
-      if (target.protocol !== "https:" || target.pathname !== "/book")
-        throw new Error("Invalid preview URL");
-      target.search = new URLSearchParams({
-        serviceId,
-        durationMinutes: String(duration),
-        startsAt: selectedSlot.startsAt,
-      }).toString();
-      window.location.assign(target);
-    } catch {
-      setHandoffError("Не удалось открыть форму. Обнови ссылку для проверки и попробуй снова.");
-      setHandoffLoading(false);
-    }
-  }
-
   function closeDialog() {
     if (!submittingRef.current) dialogRef.current?.close();
   }
@@ -449,7 +412,9 @@ export default function LiveBooking({
     // slot or contact creates a new attempt.
     const fingerprint = JSON.stringify(draft);
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20_000);
+    const timeout = window.setTimeout(
+      () => controller.abort(), sampleOnly ? 45_000 : 20_000,
+    );
     try {
       if (idempotencyRef.current?.fingerprint !== fingerprint)
         idempotencyRef.current = { fingerprint, key: crypto.randomUUID() };
@@ -457,7 +422,13 @@ export default function LiveBooking({
         ...draft,
         idempotencyKey: idempotencyRef.current.key,
       };
-      const response = await fetch(
+      const body = sampleOnly ? {
+        serviceId: input.serviceId,
+        durationMinutes: input.durationMinutes,
+        startsAt: input.startsAt,
+        idempotencyKey: input.idempotencyKey,
+      } : input;
+      let response = await fetch(
         requestPreview
           ? "/api/booking-preview"
           : requestMode
@@ -467,10 +438,16 @@ export default function LiveBooking({
           method: "POST",
           credentials: requestMode ? "omit" : "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input),
+          body: JSON.stringify(body),
           signal: controller.signal,
         },
       );
+      while (sampleOnly && response.status === 202) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 2_000));
+        response = await fetch("/api/booking-preview?" + new URLSearchParams({
+          id: input.idempotencyKey,
+        }), { cache: "no-store", credentials: "omit", signal: controller.signal });
+      }
       const result = await jsonResponse<{ booking: BookingReceipt }>(response);
       if (
         !result.booking?.reference ||
@@ -806,12 +783,12 @@ export default function LiveBooking({
                 id="book"
                 type="button"
                 className="button"
-                disabled={(availabilityOnly && !handoffToken) || !validSelection || handoffLoading}
+                disabled={availabilityOnly || !validSelection}
                 aria-describedby={availabilityOnly ? "booking-disclaimer" : undefined}
-                onClick={availabilityOnly ? continueInPreview : openDialog}
+                onClick={availabilityOnly ? undefined : openDialog}
               >
-                {availabilityOnly
-                  ? handoffLoading ? "Открываем форму…" : "Забронировать"
+                {availabilityOnly || sampleOnly
+                  ? "Забронировать"
                   : validSelection
                     ? "Продолжить"
                     : "Выбери свободное время"}
@@ -821,14 +798,13 @@ export default function LiveBooking({
               </button>
               <span id="booking-disclaimer" className="booking-disclaimer">
                 {availabilityOnly
-                  ? handoffToken
-                    ? "Форма для проверки откроется через Tailscale."
-                    : "Онлайн-запись пока закрыта."
+                  ? "Онлайн-запись пока закрыта."
+                  : sampleOnly
+                  ? "Для проверки используются вымышленные контакты."
                   : requestMode
                   ? "Студия свяжется с тобой, чтобы подтвердить время."
                   : "Онлайн-оплата пока недоступна."}
               </span>
-              {handoffError && <p className="live-error" role="alert">{handoffError}</p>}
             </div>
           </div>
         )}
@@ -874,7 +850,9 @@ export default function LiveBooking({
               {clock(receipt.startsAt)}–{clock(receipt.endsAt)} МСК
             </p>
             <p className="dialog-note">
-              {requestMode
+              {sampleOnly
+                ? "Заявка видна в админке. Время закрепится после подтверждения."
+                : requestMode
                 ? "Студия свяжется с тобой, чтобы подтвердить время."
                 : "Время сохранено в закрытом календаре. Съёмку нужно согласовать со студией."}
             </p>
@@ -911,7 +889,8 @@ export default function LiveBooking({
                   autoComplete="name"
                   required
                   maxLength={120}
-                  value={customerName}
+                  readOnly={sampleOnly}
+                  value={sampleOnly ? "Борис Доу" : customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
                   placeholder={requestPreview ? "Борис Доу" : "Как к тебе обращаться"}
                 />
@@ -923,7 +902,8 @@ export default function LiveBooking({
                   autoComplete="tel"
                   required
                   maxLength={40}
-                  value={customerPhone}
+                  readOnly={sampleOnly}
+                  value={sampleOnly ? "+7 000 000-00-00" : customerPhone}
                   onChange={(event) => setCustomerPhone(event.target.value)}
                   placeholder="+7 (900) 000-00-00"
                 />
@@ -937,7 +917,8 @@ export default function LiveBooking({
                   spellCheck={false}
                   required
                   maxLength={33}
-                  value={customerTelegram}
+                  readOnly={sampleOnly}
+                  value={sampleOnly ? "@sample_booking" : customerTelegram}
                   onChange={(event) => setCustomerTelegram(event.target.value)}
                   placeholder="@username"
                 />
@@ -949,6 +930,8 @@ export default function LiveBooking({
                         Политика обработки персональных данных
                       </a>
                     </>
+                  ) : sampleOnly ? (
+                    "Заявка создаётся с вымышленными контактами. Оплата не требуется."
                   ) : requestPreview ? (
                     "Для проверки используй вымышленные контакты."
                   ) : (

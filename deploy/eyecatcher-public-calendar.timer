@@ -3,8 +3,8 @@ Description=Refresh the eyecatcher public calendar
 
 [Timer]
 OnBootSec=30s
-OnUnitActiveSec=1min
-AccuracySec=5s
+OnUnitInactiveSec=12s
+AccuracySec=2s
 Unit=eyecatcher-public-calendar.service
 
 [Install]
