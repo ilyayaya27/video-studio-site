@@ -18,7 +18,7 @@ systemctl start eyecatcher-public-calendar.service
 journalctl -u eyecatcher-public-calendar.service -n 30 --no-pager
 ```
 
-Если хостинг принимает обновления только из браузера, скрипт использует изолированный контейнер Chromium. Образ собирается командой `podman build -t localhost/eyecatcher-calendar-browser:trixie deploy/calendar-browser`. Контейнер временный, ключ подаётся через stdin. Прямые подключения снаружи к банке для синхронизации отсутствуют.
+Выгрузка идёт по HTTPS через уже настроенный на банке исходящий прокси `127.0.0.1:7890`. Прямые подключения снаружи к банке для синхронизации отсутствуют.
 
 ### Публикация страницы записи
 

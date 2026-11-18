@@ -6,5 +6,6 @@ After=eyecatcher-db.service
 [Service]
 Type=oneshot
 LoadCredential=calendar-token:/etc/eyecatcher/public-calendar.token
+Environment=HTTPS_PROXY=http://127.0.0.1:7890
 ExecStart=/usr/bin/python3 /usr/local/libexec/eyecatcher-send-calendar.py
-TimeoutStartSec=58
+TimeoutStartSec=35
