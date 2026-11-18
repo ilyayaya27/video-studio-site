@@ -53,7 +53,7 @@ export default function BookingsTable({
   async function cancel(booking: StudioBooking) {
     if (
       !window.confirm(
-        `Отменить тестовую запись ${booking.reference} на ${displayMoscow(booking.startsAt)} МСК? Отмена освободит время. Оплаты и возврата денег в тесте нет.`,
+        `Отменить бронь ${booking.reference} на ${displayMoscow(booking.startsAt)} МСК? Отмена освободит время.`,
       )
     )
       return;
@@ -65,7 +65,7 @@ export default function BookingsTable({
         `/api/admin/bookings/${encodeURIComponent(booking.id)}`,
         { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) },
       );
-      setSuccess(`Тестовая запись ${booking.reference} отменена.`);
+      setSuccess(`Бронь ${booking.reference} отменена.`);
       onSaved();
     } catch (cause) {
       setError(requestMessage(cause));
@@ -76,8 +76,8 @@ export default function BookingsTable({
   return (
     <>
       <p className="admin-muted">
-        Ближайшие и недавние тестовые записи из ограниченной серверной выборки.
-        Фильтры ниже работают внутри загруженного списка. Все даты — МСК.
+        Ближайшие и недавние брони. Фильтры работают внутри загруженного списка.
+        Время указано по Москве.
       </p>
       <div className="admin-filters">
         <label>
@@ -145,12 +145,12 @@ export default function BookingsTable({
         <div
           className="admin-table-scroll"
           role="region"
-          aria-label="Тестовые записи, таблица с горизонтальной прокруткой"
+          aria-label="Бронирования, таблица с горизонтальной прокруткой"
           tabIndex={0}
         >
           <table className="admin-bookings-table">
             <caption className="admin-visually-hidden">
-              Тестовые записи студии; время московское
+              Бронирования студии по московскому времени
             </caption>
             <thead>
               <tr>
@@ -169,7 +169,7 @@ export default function BookingsTable({
                     <span>{booking.serviceName}</span>
                     {booking.priceRub !== null && (
                       <span className="admin-muted">
-                        Тестовый тариф:{" "}
+                        Тариф {" "}
                         {new Intl.NumberFormat("ru-RU", {
                           style: "currency",
                           currency: "RUB",

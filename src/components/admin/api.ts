@@ -15,7 +15,7 @@ function safeMessage(status: number, code?: string): string {
   if (code === "SETUP_UNAVAILABLE")
     return "Настройка администратора недоступна. Если доступ уже создан, перейди ко входу.";
   if (code === "DATABASE_UNAVAILABLE")
-    return "Тестовая база временно недоступна. Введённые данные сохранены в форме — попробуй позже.";
+    return "Хранилище записей временно недоступно. Введённые данные остались в форме. Попробуй позже.";
   if (code === "INVALID_CREDENTIALS")
     return "Имя пользователя или пароль не подошли. Проверь данные и повтори.";
   if (status === 401)

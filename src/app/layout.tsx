@@ -3,9 +3,9 @@ import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "eyecatcher — видеостудия для блогеров · концепция",
+  title: "eyecatcher — видеостудия для блогеров",
   description:
-    "Съёмка видео для блога, видеоподкасты, интервью и монтаж. Демонстрационная версия сайта студии.",
+    "Съёмка видео для блога, видеоподкасты, интервью и монтаж.",
   // Keep the test site out of search indexes. Tailscale controls network access.
   robots: { index: false, follow: false },
 };

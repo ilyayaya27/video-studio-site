@@ -431,7 +431,7 @@ export default function LiveBooking() {
         <div className="section-kicker">
           <span>[ 04 / ЗАПЛАНИРУЕМ СЪЁМКУ ]</span>
           <span>
-            <i className="led" aria-hidden="true" /> ТЕСТОВАЯ ЗАПИСЬ
+            <i className="led" aria-hidden="true" /> БРОНИРОВАНИЕ
           </span>
         </div>
         <div className="section-heading">
@@ -441,16 +441,9 @@ export default function LiveBooking() {
             <span>БЫТЬ В КАДРЕ.</span>
           </h2>
           <p>
-            Формат → длительность → время.
-            <br />
-            Бронь сохранится в тестовой базе. Оплаты нет.
+            Выбери формат, длительность и свободное время.
           </p>
         </div>
-        <p className="live-test-notice">
-          Это закрытая тестовая версия. Вводи вымышленные имя и контакты. Услуги,
-          тарифы и доступность ещё согласуются — такая запись не подтверждает
-          реальную съёмку.
-        </p>
         {catalogLoading ? (
           <p className="booking-help" role="status">
             Загружаем форматы съёмки…
@@ -703,7 +696,7 @@ export default function LiveBooking() {
                 <span className="price-note">
                   {service?.priceRub == null
                     ? "Стоимость уточняется · тарифы ещё согласуются"
-                    : `Тестовый тариф: ${new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(service.priceRub)} · итоговую стоимость согласуем`}
+                    : `Стоимость: ${new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(service.priceRub)}`}
                 </span>
               </div>
               <button
@@ -714,13 +707,12 @@ export default function LiveBooking() {
                 onClick={openDialog}
               >
                 {validSelection
-                  ? "Проверить тестовую запись"
+                  ? "Продолжить"
                   : "Выбери свободное время"}{" "}
                 <span aria-hidden="true">{validSelection ? "↗" : "↑"}</span>
               </button>
               <span className="booking-disclaimer">
-                Слоты получены из тестовой базы студии. Реальная запись и оплата
-                не запущены.
+                Онлайн-оплата пока недоступна.
               </span>
             </div>
           </div>
@@ -748,7 +740,7 @@ export default function LiveBooking() {
         </button>
         {receipt ? (
           <>
-            <span className="tiny">ТЕСТОВАЯ БРОНЬ СОЗДАНА</span>
+            <span className="tiny">ЗАПИСЬ СОХРАНЕНА</span>
             <h2 id="booking-dialog-title">
               ЕСТЬ
               <br />
@@ -765,9 +757,8 @@ export default function LiveBooking() {
               {clock(receipt.startsAt)}–{clock(receipt.endsAt)} МСК
             </p>
             <p className="dialog-note">
-              Запись сохранена в тестовой базе. Реальная съёмка не
-              забронирована, оплата не списывалась.
-              Администратор может отменить тестовую бронь.
+              Время сохранено в закрытом календаре. Съёмку нужно согласовать со
+              студией.
             </p>
             <button
               type="button"
@@ -779,7 +770,7 @@ export default function LiveBooking() {
           </>
         ) : (
           <>
-            <span className="tiny">ПРОВЕРКА ТЕСТОВОЙ ЗАПИСИ</span>
+            <span className="tiny">БРОНИРОВАНИЕ СТУДИИ</span>
             <h2 id="booking-dialog-title">
               ТВОЙ
               <br />
@@ -794,7 +785,7 @@ export default function LiveBooking() {
             </p>
             <form onSubmit={submitBooking}>
               <fieldset disabled={submitting}>
-                <label htmlFor="booking-customer-name">Тестовое имя</label>
+                <label htmlFor="booking-customer-name">Имя</label>
                 <input
                   id="booking-customer-name"
                   name="customerName"
@@ -804,7 +795,7 @@ export default function LiveBooking() {
                   maxLength={120}
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
-                  placeholder="Например, Тестовый автор…"
+                  placeholder="Как к тебе обращаться"
                 />
                 <label htmlFor="booking-customer-phone">Телефон</label>
                 <input
@@ -830,11 +821,10 @@ export default function LiveBooking() {
                   maxLength={33}
                   value={customerTelegram}
                   onChange={(event) => setCustomerTelegram(event.target.value)}
-                  placeholder="@test_author"
+                  placeholder="@username"
                 />
-                <p className="dialog-note" id="booking-test-notice">
-                  Используй вымышленные данные. Бронь сохранится в тестовой базе
-                  без оплаты и отправки сообщений.
+                <p className="dialog-note" id="booking-contact-note">
+                  Контакты будут доступны администратору студии.
                 </p>
               </fieldset>
               {submitError && (
@@ -846,9 +836,9 @@ export default function LiveBooking() {
                 type="submit"
                 className="button"
                 disabled={submitting || !validSelection}
-                aria-describedby="booking-test-notice"
+                aria-describedby="booking-contact-note"
               >
-                {submitting ? "Сохраняем…" : "Создать тестовую бронь"}
+                {submitting ? "Сохраняем…" : "Забронировать"}
                 <span aria-hidden="true">↗</span>
               </button>
               <button

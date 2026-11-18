@@ -121,7 +121,7 @@ export default function ServiceEditor({
           />
         </label>
         <label htmlFor={`${prefix}-price`}>
-          Тестовый тариф, ₽{" "}
+          Тариф, ₽{" "}
           <span className="admin-field-hint">
             Необязательно. Не цена за час.
           </span>
@@ -216,8 +216,8 @@ export default function ServiceEditor({
         Доступна для новых записей
       </label>
       <p className="admin-muted admin-small">
-        Тариф используется только в тестовой записи. Изменение услуги не
-        отменяет существующие брони.
+        Новый тариф действует для будущих броней. Существующие брони сохраняют
+        прежний тариф.
       </p>
       <div className="admin-form-actions">
         <button type="submit" className="admin-primary" disabled={pending}>

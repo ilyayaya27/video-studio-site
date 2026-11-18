@@ -143,7 +143,7 @@ export function serviceInput(
           merged.priceRub,
           0,
           10_000_000,
-          "Некорректная тестовая стоимость.",
+          "Некорректная стоимость.",
         );
   const minDurationMinutes = integer(merged.minDurationMinutes, 15, 720);
   const maxDurationMinutes = integer(merged.maxDurationMinutes, 15, 720);
@@ -205,7 +205,7 @@ function bookingPhone(value: unknown): string {
 
 // Store the case-insensitive username without its display prefix.
 function bookingTelegram(value: unknown): string {
-  const message = "Укажите ник в Telegram латиницей, например @test_author.";
+  const message = "Укажите ник в Telegram латиницей, например @username.";
   const username = text(value, 1, 33, message).replace(/^@/, "");
   if (!/^[a-zA-Z0-9_]{1,32}$/.test(username) || !/[a-zA-Z0-9]/.test(username))
     return invalid(message);

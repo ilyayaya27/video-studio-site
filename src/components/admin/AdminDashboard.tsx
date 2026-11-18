@@ -89,9 +89,8 @@ export default function AdminDashboard() {
         </div>
       </div>
       <p className="admin-notice">
-        Приватный тест. Изменения здесь сохраняются в тестовой базе и влияют на
-        тестовое расписание. Реальной оплаты, списаний и автоматической отправки
-        сообщений нет.
+        Изменения применяются к расписанию студии. Онлайн-оплата и автоматические
+        уведомления пока недоступны.
       </p>
       <div className="admin-error" role="alert">
         {error}
@@ -132,7 +131,7 @@ export default function AdminDashboard() {
           <section className="admin-card" id="admin-bookings">
             <div className="admin-card-heading">
               <span className="admin-eyebrow">01 / КЛИЕНТЫ</span>
-              <h2>Тестовые записи</h2>
+              <h2>Бронирования</h2>
             </div>
             <BookingsTable
               bookings={snapshot.bookings}

@@ -176,7 +176,7 @@ async function resourceLabel(
     throw new StoreError(
       503,
       "DATABASE_UNAVAILABLE",
-      "Тестовая студия ещё не настроена.",
+      "Студия ещё не настроена.",
     );
   return rows[0].label;
 }
@@ -366,7 +366,7 @@ export async function createBooking(
       );
     }
     const id = randomUUID();
-    const reference = `TEST-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
+    const reference = `EYE-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
     // PostgreSQL's exclusion constraint has the final say on overlapping bookings and blocks.
     const { rows } = await client.query<DbReservation>(
       `INSERT INTO studio_reservations (id,resource_id,kind,reference,service_id,service_name,customer_name,customer_phone,customer_telegram,

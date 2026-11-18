@@ -13,7 +13,7 @@ export function appOrigin(): string {
     throw new ApiError(
       503,
       "NOT_CONFIGURED",
-      "Адрес тестовой версии ещё не настроен.",
+      "Адрес сайта ещё не настроен.",
     );
   try {
     const url = new URL(value);
@@ -29,7 +29,7 @@ export function appOrigin(): string {
     throw new ApiError(
       503,
       "NOT_CONFIGURED",
-      "Адрес тестовой версии ещё не настроен.",
+      "Адрес сайта ещё не настроен.",
     );
   }
 }

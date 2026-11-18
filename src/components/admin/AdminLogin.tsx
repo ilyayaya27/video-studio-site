@@ -53,7 +53,7 @@ export default function AdminLogin() {
       <span className="admin-eyebrow">ДОСТУП К УПРАВЛЕНИЮ</span>
       <h1>Вход в студию</h1>
       <p className="admin-muted">
-        Услуги, расписание и тестовые записи. Доступ только для администратора.
+        Услуги, расписание и бронирования. Доступ только для администратора.
       </p>
       {setupRequired && (
         <p className="admin-notice">

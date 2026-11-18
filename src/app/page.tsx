@@ -18,10 +18,10 @@ export default function Home() {
         Перейти к содержимому
       </a>
       <div className="concept">
-        <span>ДИЗАЙН-КОНЦЕПЦИЯ / 02</span>
+        <span>ВИДЕОСТУДИЯ</span>
         <span>
           {useDatabase
-            ? "Тестовая запись · реальные оплаты отключены"
+            ? "Закрытая запись · время по МСК"
             : "Проекты и расписание — примеры"}
         </span>
         <ThemeToggle />
@@ -371,7 +371,6 @@ export default function Home() {
           ↯ eyecatcher
         </a>
         <span>ВИДЕОСТУДИЯ ДЛЯ БЛОГЕРОВ</span>
-        <span>КОНЦЕПЦИЯ / 2026</span>
         <a href="#">НАВЕРХ ↑</a>
       </footer>
       <a className="mobile-book" href="#booking">

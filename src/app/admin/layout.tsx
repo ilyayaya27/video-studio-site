@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./admin.css";
 
 export const metadata: Metadata = {
-  title: "eyecatcher — тестовое управление студией",
+  title: "eyecatcher — управление студией",
   robots: { index: false, follow: false },
 };
 
@@ -21,7 +21,7 @@ export default function AdminLayout({
         <a href="/" className="admin-brand">
           eyecatcher<span>УПРАВЛЕНИЕ СТУДИЕЙ</span>
         </a>
-        <span className="admin-test-badge">ПРИВАТНЫЙ ТЕСТ · БЕЗ ОПЛАТЫ</span>
+        <span className="admin-test-badge">ЗАКРЫТЫЙ ДОСТУП</span>
       </header>
       <main id="admin-main" className="admin-main">
         {children}
