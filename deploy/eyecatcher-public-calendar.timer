@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the eyecatcher public calendar
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=eyecatcher-public-calendar.service
+
+[Install]
+WantedBy=timers.target

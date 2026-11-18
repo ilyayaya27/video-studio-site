@@ -1,3 +1,8 @@
+.live-booking .days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
 .live-booking .slots {
   flex-wrap: wrap;
 }
@@ -88,6 +93,9 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
+  .live-booking .days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .live-booking-dialog {
     padding: 28px 23px;
   }

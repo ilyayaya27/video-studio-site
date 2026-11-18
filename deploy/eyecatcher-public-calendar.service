@@ -1,0 +1,10 @@
+[Unit]
+Description=Publish anonymous eyecatcher calendar availability
+Requires=eyecatcher-db.service
+After=eyecatcher-db.service
+
+[Service]
+Type=oneshot
+LoadCredential=calendar-token:/etc/eyecatcher/public-calendar.token
+ExecStart=/usr/bin/python3 /usr/local/libexec/eyecatcher-send-calendar.py
+TimeoutStartSec=58

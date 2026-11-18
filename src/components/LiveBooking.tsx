@@ -17,8 +17,9 @@ import type {
 import { calendarDate, formatMonthRange, moscowToday } from "@/lib/booking";
 import "./live-booking.css";
 
-const DAYS_PER_PAGE = 5;
-const LAST_PAGE = 11;
+const DAYS_PER_PAGE = 7;
+const BOOKING_DAYS = 60;
+const LAST_PAGE = Math.floor((BOOKING_DAYS - 1) / DAYS_PER_PAGE);
 const TIME_ZONE = "Europe/Moscow";
 type Slot = Availability["slots"][number];
 
@@ -111,8 +112,10 @@ function userError(error: unknown, fallback: string) {
 
 export default function LiveBooking({
   requestPolicyUrl,
+  availabilityOnly = false,
 }: {
   requestPolicyUrl?: string;
+  availabilityOnly?: boolean;
 }) {
   const requestMode = Boolean(requestPolicyUrl);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -147,11 +150,14 @@ export default function LiveBooking({
   const service =
     catalog?.services.find((item) => item.id === serviceId) ?? null;
   const durations = serviceDurations(service);
+  const firstDayIndex = pageIndex * DAYS_PER_PAGE;
   const days = today
-    ? Array.from({ length: DAYS_PER_PAGE }, (_, index) =>
-        addDays(today, pageIndex * DAYS_PER_PAGE + index),
+    ? Array.from(
+        { length: Math.min(DAYS_PER_PAGE, BOOKING_DAYS - firstDayIndex) },
+        (_, index) => addDays(today, firstDayIndex + index),
       )
     : [];
+  const lastBookableDay = today ? addDays(today, BOOKING_DAYS - 1) : null;
   // A selected slot is usable only while the latest response still lists it as free.
   const validSelection = Boolean(
     selectedSlot &&
@@ -439,7 +445,8 @@ export default function LiveBooking({
         <div className="section-kicker">
           <span>[ 04 / ЗАПЛАНИРУЕМ СЪЁМКУ ]</span>
           <span>
-            <i className="led" aria-hidden="true" /> БРОНИРОВАНИЕ
+            <i className="led" aria-hidden="true" />{" "}
+            {availabilityOnly ? "РАСПИСАНИЕ" : "БРОНИРОВАНИЕ"}
           </span>
         </div>
         <div className="section-heading">
@@ -546,7 +553,9 @@ export default function LiveBooking({
               )}
               <p className="booking-help">
                 Длительность готового видео и состав пакета согласуем отдельно.
-                {requestMode
+                {availabilityOnly
+                  ? " Здесь можно посмотреть свободное время."
+                  : requestMode
                   ? " Студия закрепит выбранное время после подтверждения."
                   : " Бронируется выбранный интервал в студии."}
               </p>
@@ -578,7 +587,7 @@ export default function LiveBooking({
                   <button
                     id="prev-week"
                     type="button"
-                    aria-label="Предыдущие пять дней"
+                    aria-label="Предыдущие семь дней"
                     disabled={!today || pageIndex === 0}
                     onClick={() => changePage(pageIndex - 1)}
                   >
@@ -587,7 +596,7 @@ export default function LiveBooking({
                   <button
                     id="next-week"
                     type="button"
-                    aria-label="Следующие пять дней"
+                    aria-label="Следующие семь дней"
                     disabled={!today || pageIndex === LAST_PAGE}
                     onClick={() => changePage(pageIndex + 1)}
                   >
@@ -628,12 +637,17 @@ export default function LiveBooking({
                   type="date"
                   name="booking-date"
                   min={today ?? undefined}
-                  max={today ? addDays(today, 59) : undefined}
+                  max={lastBookableDay ?? undefined}
                   value={day ?? ""}
                   disabled={!today}
                   onChange={(event) => {
                     const value = event.target.value;
-                    if (today && value >= today && value <= addDays(today, 59))
+                    if (
+                      today &&
+                      lastBookableDay &&
+                      value >= today &&
+                      value <= lastBookableDay
+                    )
                       chooseDay(value);
                   }}
                 />
@@ -709,7 +723,7 @@ export default function LiveBooking({
                     : `Стоимость: ${new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(service.priceRub)}`}
                 </span>
               </div>
-              <button
+              {!availabilityOnly && <button
                 id="book"
                 type="button"
                 className="button"
@@ -720,9 +734,11 @@ export default function LiveBooking({
                   ? "Продолжить"
                   : "Выбери свободное время"}{" "}
                 <span aria-hidden="true">{validSelection ? "↗" : "↑"}</span>
-              </button>
+              </button>}
               <span className="booking-disclaimer">
-                {requestMode
+                {availabilityOnly
+                  ? "Онлайн-запись пока закрыта."
+                  : requestMode
                   ? "Студия свяжется с тобой, чтобы подтвердить время."
                   : "Онлайн-оплата пока недоступна."}
               </span>
@@ -730,7 +746,7 @@ export default function LiveBooking({
           </div>
         )}
       </section>
-      <dialog
+      {!availabilityOnly && <dialog
         ref={dialogRef}
         id="booking-dialog"
         className="live-booking-dialog"
@@ -880,7 +896,7 @@ export default function LiveBooking({
             </form>
           </>
         )}
-      </dialog>
+      </dialog>}
     </>
   );
 }
