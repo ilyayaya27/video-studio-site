@@ -4,6 +4,14 @@ import { useMemo, useState } from "react";
 import type { StudioBooking, StudioService } from "@/lib/contracts";
 import { adminRequest, displayMoscow, requestMessage } from "./api";
 
+const statusLabels = {
+  pending: "Ожидает подтверждения",
+  confirmed: "Подтверждена",
+  cancelled: "Отменена",
+} satisfies Record<StudioBooking["status"], string>;
+
+type BookingAction = "confirmed" | "cancelled";
+
 /** Compare a UTC booking timestamp to the date filter using the studio's local day. */
 function dayMoscow(value: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -23,13 +31,16 @@ export default function BookingsTable({
 }: {
   bookings: StudioBooking[];
   services: StudioService[];
-  onSaved: () => void;
+  onSaved: () => Promise<void>;
 }) {
   const [status, setStatus] = useState("all");
   const [service, setService] = useState("");
   const [date, setDate] = useState("");
   const [search, setSearch] = useState("");
-  const [pending, setPending] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<{
+    id: string;
+    action: BookingAction;
+  } | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const query = search.trim().toLocaleLowerCase("ru-RU");
@@ -50,34 +61,43 @@ export default function BookingsTable({
       ),
     [bookings, status, service, date, query],
   );
-  async function cancel(booking: StudioBooking) {
-    if (
-      !window.confirm(
-        `Отменить бронь ${booking.reference} на ${displayMoscow(booking.startsAt)} МСК? Отмена освободит время.`,
-      )
-    )
-      return;
-    setPending(booking.id);
+  async function updateBooking(booking: StudioBooking, action: BookingAction) {
+    const time = displayMoscow(booking.startsAt);
+    const question =
+      action === "confirmed"
+        ? `Подтвердить заявку ${booking.reference} на ${time} МСК? Время будет забронировано.`
+        : booking.status === "pending"
+          ? `Отклонить заявку ${booking.reference} на ${time} МСК?`
+          : `Отменить бронь ${booking.reference} на ${time} МСК? Отмена освободит время.`;
+    if (!window.confirm(question)) return;
+
+    setUpdating({ id: booking.id, action });
     setError("");
     setSuccess("");
     try {
       await adminRequest<{ booking: StudioBooking }>(
         `/api/admin/bookings/${encodeURIComponent(booking.id)}`,
-        { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) },
+        { method: "PATCH", body: JSON.stringify({ status: action }) },
       );
-      setSuccess(`Бронь ${booking.reference} отменена.`);
-      onSaved();
+      setSuccess(
+        action === "confirmed"
+          ? `Заявка ${booking.reference} подтверждена.`
+          : booking.status === "pending"
+            ? `Заявка ${booking.reference} отклонена.`
+            : `Бронь ${booking.reference} отменена.`,
+      );
+      await onSaved();
     } catch (cause) {
       setError(requestMessage(cause));
     } finally {
-      setPending(null);
+      setUpdating(null);
     }
   }
   return (
     <>
       <p className="admin-muted">
-        Ближайшие и недавние брони. Фильтры работают внутри загруженного списка.
-        Время указано по Москве.
+        Ближайшие и недавние заявки и брони. Фильтры работают внутри загруженного списка.
+        Время указано по Москве. Заявки занимают время только после подтверждения.
       </p>
       <div className="admin-filters">
         <label>
@@ -87,6 +107,7 @@ export default function BookingsTable({
             onChange={(event) => setStatus(event.target.value)}
           >
             <option value="all">Все статусы</option>
+            <option value="pending">Ожидают подтверждения</option>
             <option value="confirmed">Подтверждены</option>
             <option value="cancelled">Отменены</option>
           </select>
@@ -158,7 +179,7 @@ export default function BookingsTable({
                 <th scope="col">Дата и время, МСК</th>
                 <th scope="col">Клиент</th>
                 <th scope="col">Статус</th>
-                <th scope="col">Действие</th>
+                <th scope="col">Действия</th>
               </tr>
             </thead>
             <tbody>
@@ -197,23 +218,41 @@ export default function BookingsTable({
                     <span
                       className={`admin-status admin-status-${booking.status}`}
                     >
-                      {booking.status === "confirmed"
-                        ? "Подтверждена"
-                        : "Отменена"}
+                      {statusLabels[booking.status]}
                     </span>
                   </td>
                   <td>
-                    {booking.status === "confirmed" ? (
-                      <button
-                        type="button"
-                        className="admin-danger"
-                        disabled={pending !== null}
-                        onClick={() => cancel(booking)}
-                      >
-                        {pending === booking.id ? "Отменяем…" : "Отменить"}
-                      </button>
-                    ) : (
+                    {booking.status === "cancelled" ? (
                       <span className="admin-muted">Отменена</span>
+                    ) : (
+                      <div className="admin-booking-actions">
+                        {booking.status === "pending" && (
+                          <button
+                            type="button"
+                            className="admin-secondary"
+                            disabled={updating !== null}
+                            onClick={() => updateBooking(booking, "confirmed")}
+                          >
+                            {updating?.id === booking.id &&
+                            updating.action === "confirmed"
+                              ? "Подтверждаем…"
+                              : "Подтвердить"}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="admin-danger"
+                          disabled={updating !== null}
+                          onClick={() => updateBooking(booking, "cancelled")}
+                        >
+                          {updating?.id === booking.id &&
+                          updating.action === "cancelled"
+                            ? "Отменяем…"
+                            : booking.status === "pending"
+                              ? "Отклонить"
+                              : "Отменить"}
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

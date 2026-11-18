@@ -34,8 +34,8 @@ export function appOrigin(): string {
   }
 }
 // Use the configured public origin for writes because the reverse proxy forwards to loopback.
-export function requireSameOrigin(request: Request) {
-  if (request.headers.get("origin") !== appOrigin())
+export function requireSameOrigin(request: Request, origin = appOrigin()) {
+  if (request.headers.get("origin") !== origin)
     throw new ApiError(
       403,
       "FORBIDDEN",
@@ -101,6 +101,7 @@ const SAFE_CODES = new Set([
   "IDEMPOTENCY_CONFLICT",
   "NOT_FOUND",
   "SCHEDULE_CONFLICT",
+  "BOOKING_CANCELLED",
   "DATABASE_UNAVAILABLE",
 ]);
 export function errorResponse(error: unknown): Response {

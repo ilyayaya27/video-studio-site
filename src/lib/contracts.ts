@@ -32,10 +32,10 @@ export type StudioBooking = {
   customerTelegram: string | null;
   startsAt: string;
   endsAt: string;
-  status: "confirmed" | "cancelled";
+  status: "pending" | "confirmed" | "cancelled";
   priceRub: number | null;
   createdAt: string;
-  isTest: true;
+  isTest: boolean;
 };
 /** Public booking response. Keep contact details in the authenticated admin API. */
 export type BookingReceipt = Pick<

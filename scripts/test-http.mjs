@@ -30,6 +30,8 @@ const child = spawn(
       DATABASE_URL: db,
       APP_ORIGIN: origin,
       BOOKING_MODE: "database",
+      PUBLIC_BOOKING_ORIGIN: origin,
+      PUBLIC_BOOKING_POLICY_URL: origin + "/sample-policy",
       ADMIN_SETUP_TOKEN_SHA256: createHash("sha256")
         .update(token)
         .digest("hex"),
@@ -262,6 +264,54 @@ try {
     ).status,
     200,
   );
+  const availabilityPath = `/api/availability?${new URLSearchParams({
+    serviceId: service.id,
+    date: chosen.day,
+    durationMinutes: "60",
+  })}`;
+  const slotAvailable = async () =>
+    (await request(availabilityPath)).data.slots.find(
+      (slot) => slot.startsAt === chosen.slot.startsAt,
+    ).available;
+  const publicBody = { ...body, idempotencyKey: randomUUID() };
+  const postRequest = (input, requestOrigin) =>
+    request("/api/public/requests", { method: "POST", body: input, requestOrigin });
+  assert.equal((await postRequest(publicBody, "https://wrong.example")).status, 403);
+  const pending = await postRequest(publicBody);
+  assert.equal(pending.status, 201);
+  const firstRequest = pending.data.booking;
+  ids.push(firstRequest.id);
+  assert.equal(firstRequest.status, "pending");
+  assert.equal(firstRequest.isTest, false);
+  assert.equal(Object.hasOwn(firstRequest, "customerPhone"), false);
+  const replayedRequest = await postRequest(publicBody);
+  assert.equal(replayedRequest.status, 200);
+  assert.equal(replayedRequest.data.booking.id, firstRequest.id);
+  const secondRequest = await postRequest({ ...publicBody, idempotencyKey: randomUUID() });
+  assert.equal(secondRequest.status, 201);
+  ids.push(secondRequest.data.booking.id);
+  assert.equal(await slotAvailable(), true);
+  const pendingSnapshot = await request("/api/admin/snapshot", { cookie });
+  assert.equal(
+    pendingSnapshot.data.bookings.find((row) => row.id === firstRequest.id)?.customerPhone,
+    "+70000000000",
+  );
+  const changeRequest = (id, status, session = cookie) =>
+    request(`/api/admin/bookings/${id}`, {
+      method: "PATCH",
+      cookie: session,
+      body: { status },
+    });
+  assert.equal((await changeRequest(firstRequest.id, "confirmed", null)).status, 401);
+  const confirmed = await changeRequest(firstRequest.id, "confirmed");
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.data.booking.status, "confirmed");
+  assert.equal(await slotAvailable(), false);
+  assert.equal((await changeRequest(secondRequest.data.booking.id, "confirmed")).status, 409);
+  assert.equal((await changeRequest(secondRequest.data.booking.id, "cancelled")).status, 200);
+  assert.equal((await changeRequest(secondRequest.data.booking.id, "confirmed")).status, 409);
+  assert.equal((await changeRequest(firstRequest.id, "cancelled")).status, 200);
+  assert.equal(await slotAvailable(), true);
   assert.equal(
     (
       await request("/api/admin/hours", {
@@ -397,6 +447,7 @@ try {
         "concurrent-booking-conflict",
         "booking-validation",
         "booking-contacts-admin-only",
+        "request-to-manual-confirmation",
         "request-body-limit",
         "schedule-conflict",
         "cancel-and-release",

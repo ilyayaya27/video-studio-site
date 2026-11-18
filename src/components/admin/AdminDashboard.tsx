@@ -41,10 +41,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     void load();
   }, [load]);
-  // Reload the shared snapshot so a mutation is reflected in every affected editor.
-  const onSaved = () => {
-    void load();
-  };
   async function logout() {
     setLoggingOut(true);
     setError("");
@@ -115,7 +111,7 @@ export default function AdminDashboard() {
               <span>
                 {
                   snapshot.bookings.filter(
-                    (booking) => booking.status === "confirmed",
+                    (booking) => booking.status !== "cancelled",
                   ).length
                 }
               </span>
@@ -136,7 +132,7 @@ export default function AdminDashboard() {
             <BookingsTable
               bookings={snapshot.bookings}
               services={snapshot.services}
-              onSaved={onSaved}
+              onSaved={load}
             />
           </section>
           <section className="admin-card" id="admin-services">
@@ -158,7 +154,7 @@ export default function AdminDashboard() {
                       <span aria-hidden="true"> +</span>
                     </span>
                   </summary>
-                  <ServiceEditor service={service} onSaved={onSaved} />
+                  <ServiceEditor service={service} onSaved={load} />
                 </details>
               ))}
             </div>
@@ -166,7 +162,7 @@ export default function AdminDashboard() {
               <summary>
                 Добавить услугу<span aria-hidden="true">+</span>
               </summary>
-              <ServiceEditor onSaved={onSaved} />
+              <ServiceEditor onSaved={load} />
             </details>
           </section>
           <section className="admin-card" id="admin-hours">
@@ -174,14 +170,14 @@ export default function AdminDashboard() {
               <span className="admin-eyebrow">03 / НЕДЕЛЯ</span>
               <h2>Часы работы</h2>
             </div>
-            <HoursEditor hours={snapshot.hours} onSaved={onSaved} />
+            <HoursEditor hours={snapshot.hours} onSaved={load} />
           </section>
           <section className="admin-card" id="admin-blocks">
             <div className="admin-card-heading">
               <span className="admin-eyebrow">04 / ПАУЗЫ</span>
               <h2>Закрыть интервал</h2>
             </div>
-            <BlocksEditor blocks={snapshot.blocks} onSaved={onSaved} />
+            <BlocksEditor blocks={snapshot.blocks} onSaved={load} />
           </section>
         </>
       )}

@@ -1,0 +1,59 @@
+# Use a dedicated hostname, with HTTPS terminated before this loopback listener.
+# Include this file in an Nginx http context only after setting the real hostname.
+server {
+    listen 127.0.0.1:3111;
+    server_name booking.example.invalid;
+    server_tokens off;
+    absolute_redirect off;
+
+    if ($host != booking.example.invalid) { return 421; }
+
+    client_max_body_size 16k;
+    client_body_timeout 10s;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 15s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_hide_header Set-Cookie;
+
+    location = / {
+        limit_except GET { deny all; }
+        return 302 /book;
+    }
+    location = /book {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/book;
+    }
+    location = /api/catalog {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/api/catalog;
+    }
+    location = /api/availability {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/api/availability;
+    }
+    location = /api/public/requests {
+        limit_except POST { deny all; }
+        access_log off;
+        proxy_pass http://127.0.0.1:3100/api/public/requests;
+    }
+    location = /icon.svg {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/icon.svg;
+    }
+    location ^~ /_next/static/ {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/_next/static/;
+    }
+    location ^~ /fonts/ {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:3100/fonts/;
+    }
+    location / {
+        return 404;
+    }
+}

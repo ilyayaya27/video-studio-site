@@ -109,7 +109,12 @@ function userError(error: unknown, fallback: string) {
   return error instanceof Error && "status" in error ? error.message : fallback;
 }
 
-export default function LiveBooking() {
+export default function LiveBooking({
+  requestPolicyUrl,
+}: {
+  requestPolicyUrl?: string;
+}) {
+  const requestMode = Boolean(requestPolicyUrl);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogRevision, setCatalogRevision] = useState(0);
@@ -374,15 +379,18 @@ export default function LiveBooking() {
         ...draft,
         idempotencyKey: idempotencyRef.current.key,
       };
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-        signal: controller.signal,
-      });
+      const response = await fetch(
+        requestMode ? "/api/public/requests" : "/api/bookings",
+        {
+          method: "POST",
+          credentials: requestMode ? "omit" : "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+          signal: controller.signal,
+        },
+      );
       const result = await jsonResponse<{ booking: BookingReceipt }>(response);
-      if (!result.booking?.reference || result.booking.isTest !== true)
+      if (!result.booking?.reference || result.booking.isTest !== !requestMode)
         throw new Error("Invalid receipt");
       setReceipt(result.booking);
       setAvailabilityRevision((value) => value + 1);
@@ -440,9 +448,7 @@ export default function LiveBooking() {
             <br />
             <span>БЫТЬ В КАДРЕ.</span>
           </h2>
-          <p>
-            Выбери формат, длительность и свободное время.
-          </p>
+          <p>Выбери формат, длительность и свободное время.</p>
         </div>
         {catalogLoading ? (
           <p className="booking-help" role="status">
@@ -540,21 +546,25 @@ export default function LiveBooking() {
               )}
               <p className="booking-help">
                 Длительность готового видео и состав пакета согласуем отдельно.
-                Бронируется выбранный интервал в студии.
+                {requestMode
+                  ? " Студия закрепит выбранное время после подтверждения."
+                  : " Бронируется выбранный интервал в студии."}
               </p>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("studio:inquiry", {
-                      detail: "Помощь с форматом съёмки",
-                    }),
-                  )
-                }
-              >
-                Не знаю, что выбрать <span aria-hidden="true">↗</span>
-              </button>
+              {!requestMode && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent("studio:inquiry", {
+                        detail: "Помощь с форматом съёмки",
+                      }),
+                    )
+                  }
+                >
+                  Не знаю, что выбрать <span aria-hidden="true">↗</span>
+                </button>
+              )}
             </div>
             <div className="booking-dates" aria-busy={availabilityLoading}>
               <h3 className="booking-step" id="date-label">
@@ -712,7 +722,9 @@ export default function LiveBooking() {
                 <span aria-hidden="true">{validSelection ? "↗" : "↑"}</span>
               </button>
               <span className="booking-disclaimer">
-                Онлайн-оплата пока недоступна.
+                {requestMode
+                  ? "Студия свяжется с тобой, чтобы подтвердить время."
+                  : "Онлайн-оплата пока недоступна."}
               </span>
             </div>
           </div>
@@ -740,7 +752,9 @@ export default function LiveBooking() {
         </button>
         {receipt ? (
           <>
-            <span className="tiny">ЗАПИСЬ СОХРАНЕНА</span>
+            <span className="tiny">
+              {requestMode ? "ЗАЯВКА ПОЛУЧЕНА" : "ЗАПИСЬ СОХРАНЕНА"}
+            </span>
             <h2 id="booking-dialog-title">
               ЕСТЬ
               <br />
@@ -757,8 +771,9 @@ export default function LiveBooking() {
               {clock(receipt.startsAt)}–{clock(receipt.endsAt)} МСК
             </p>
             <p className="dialog-note">
-              Время сохранено в закрытом календаре. Съёмку нужно согласовать со
-              студией.
+              {requestMode
+                ? "Студия свяжется с тобой, чтобы подтвердить время."
+                : "Время сохранено в закрытом календаре. Съёмку нужно согласовать со студией."}
             </p>
             <button
               type="button"
@@ -824,7 +839,16 @@ export default function LiveBooking() {
                   placeholder="@username"
                 />
                 <p className="dialog-note" id="booking-contact-note">
-                  Контакты будут доступны администратору студии.
+                  {requestPolicyUrl ? (
+                    <>
+                      Студия использует контакты, чтобы ответить на заявку.{" "}
+                      <a href={requestPolicyUrl} target="_blank" rel="noreferrer">
+                        Политика обработки персональных данных
+                      </a>
+                    </>
+                  ) : (
+                    "Контакты будут доступны администратору студии."
+                  )}
                 </p>
               </fieldset>
               {submitError && (
@@ -838,7 +862,11 @@ export default function LiveBooking() {
                 disabled={submitting || !validSelection}
                 aria-describedby="booking-contact-note"
               >
-                {submitting ? "Сохраняем…" : "Забронировать"}
+                {submitting
+                  ? "Сохраняем…"
+                  : requestMode
+                    ? "Отправить заявку"
+                    : "Забронировать"}
                 <span aria-hidden="true">↗</span>
               </button>
               <button

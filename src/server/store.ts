@@ -56,7 +56,8 @@ type DbReservation = QueryResultRow & {
   starts_at: Date;
   ends_at: Date;
   blocked_until: Date;
-  status: "confirmed" | "cancelled";
+  status: StudioBooking["status"];
+  is_test: boolean;
   price_rub: number | null;
   created_at: Date;
   note: string;
@@ -93,7 +94,7 @@ function mapBooking(row: DbReservation): StudioBooking {
     status: row.status,
     priceRub: row.price_rub,
     createdAt: iso(row.created_at),
-    isTest: true,
+    isTest: row.is_test,
   };
 }
 // Keep the public receipt separate from the admin view, which includes contact details.
@@ -106,7 +107,7 @@ function receipt(row: DbReservation): BookingReceipt {
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     status: booking.status,
-    isTest: true,
+    isTest: booking.isTest,
   };
 }
 function mapBlock(row: DbReservation): StudioBlock {
@@ -246,6 +247,37 @@ function ensureBookable(service: StudioService): void {
     );
 }
 
+async function bookingSlot(
+  client: PoolClient,
+  service: StudioService,
+  startsAt: Date,
+  durationMinutes: number,
+) {
+  ensureBookable(service);
+  const duration = validDuration(service, durationMinutes);
+  const starts = startsAt.getTime();
+  const now = Date.now();
+  if (starts <= now || starts > now + HORIZON)
+    invalid("Выберите будущее время в пределах 60 дней.");
+  const endsAt = new Date(starts + duration * MINUTE);
+  const blockedUntil = new Date(
+    endsAt.getTime() + service.bufferMinutes * MINUTE,
+  );
+  const window = scheduleWindow(moscowDay(startsAt), await hoursRows(client));
+  if (
+    !window ||
+    starts < window.opens ||
+    blockedUntil.getTime() > window.closes ||
+    (starts - window.opens) % (service.stepMinutes * MINUTE) !== 0
+  )
+    throw new StoreError(
+      409,
+      "SLOT_UNAVAILABLE",
+      "Это время не соответствует расписанию. Выберите другой слот.",
+    );
+  return { endsAt, blockedUntil };
+}
+
 export async function getCatalog(): Promise<Catalog> {
   return read(async () => {
     const { rows } = await getPool().query<DbService>(
@@ -319,8 +351,10 @@ export async function getAvailability(input: {
 
 export async function createBooking(
   value: unknown,
+  mode: "private" | "public" = "private",
 ): Promise<{ booking: BookingReceipt; replayed: boolean }> {
   const input = bookingInput(value);
+  const isTest = mode === "private";
   // Hash normalized input so a formatted phone number or Telegram spelling can replay the same request.
   const fingerprint = createHash("sha256")
     .update(JSON.stringify(input))
@@ -332,7 +366,10 @@ export async function createBooking(
       [input.idempotencyKey],
     );
     if (existing.rows[0]) {
-      if (existing.rows[0].request_fingerprint !== fingerprint)
+      if (
+        existing.rows[0].is_test !== isTest ||
+        existing.rows[0].request_fingerprint !== fingerprint
+      )
         throw new StoreError(
           409,
           "IDEMPOTENCY_CONFLICT",
@@ -341,37 +378,30 @@ export async function createBooking(
       return { booking: receipt(existing.rows[0]), replayed: true };
     }
     const service = await selectedService(input.serviceId, client);
-    ensureBookable(service);
-    const duration = validDuration(service, input.durationMinutes);
     const startsAt = instant(input.startsAt);
-    const starts = startsAt.getTime();
-    const now = Date.now();
-    if (starts <= now || starts > now + HORIZON)
-      invalid("Выберите будущее время в пределах 60 дней.");
-    const endsAt = new Date(starts + duration * MINUTE);
-    const blockedUntil = new Date(
-      endsAt.getTime() + service.bufferMinutes * MINUTE,
+    const { endsAt, blockedUntil } = await bookingSlot(
+      client,
+      service,
+      startsAt,
+      input.durationMinutes,
     );
-    const window = scheduleWindow(moscowDay(startsAt), await hoursRows(client));
-    if (
-      !window ||
-      starts < window.opens ||
-      blockedUntil.getTime() > window.closes ||
-      (starts - window.opens) % (service.stepMinutes * MINUTE) !== 0
-    ) {
-      throw new StoreError(
-        409,
-        "SLOT_UNAVAILABLE",
-        "Это время не соответствует расписанию. Выберите другой слот.",
+    if (!isTest) {
+      // Pending requests don't occupy the slot, but a request for occupied time is rejected.
+      const occupied = await client.query(
+        `SELECT 1 FROM studio_reservations WHERE resource_id=$1 AND status='confirmed'
+         AND starts_at < $3 AND blocked_until > $2 LIMIT 1`,
+        [RESOURCE, startsAt, blockedUntil],
       );
+      if (occupied.rows.length)
+        throw new StoreError(409, "SLOT_UNAVAILABLE", "Это время уже занято.");
     }
     const id = randomUUID();
     const reference = `EYE-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
     // PostgreSQL's exclusion constraint has the final say on overlapping bookings and blocks.
     const { rows } = await client.query<DbReservation>(
       `INSERT INTO studio_reservations (id,resource_id,kind,reference,service_id,service_name,customer_name,customer_phone,customer_telegram,
-        starts_at,ends_at,blocked_until,price_rub,idempotency_key,request_fingerprint)
-       VALUES ($1,$2,'booking',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+        starts_at,ends_at,blocked_until,price_rub,idempotency_key,request_fingerprint,status,is_test)
+       VALUES ($1,$2,'booking',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
       [
         id,
         RESOURCE,
@@ -387,6 +417,8 @@ export async function createBooking(
         service.priceRub,
         input.idempotencyKey,
         fingerprint,
+        isTest ? "confirmed" : "pending",
+        isTest,
       ],
     );
     return { booking: receipt(rows[0]), replayed: false };
@@ -554,6 +586,36 @@ export async function cancelBooking(idValue: string): Promise<StudioBooking> {
       [id, RESOURCE],
     );
     if (!rows[0]) throw new StoreError(404, "NOT_FOUND", "Запись не найдена.");
+    return mapBooking(rows[0]);
+  });
+}
+
+export async function confirmBooking(idValue: string): Promise<StudioBooking> {
+  const id = identifier(idValue);
+  return mutate(async (client) => {
+    const result = await client.query<DbReservation>(
+      "SELECT * FROM studio_reservations WHERE id::text=$1 AND resource_id=$2 AND kind='booking' FOR UPDATE",
+      [id, RESOURCE],
+    );
+    const booking = result.rows[0];
+    if (!booking) throw new StoreError(404, "NOT_FOUND", "Запись не найдена.");
+    if (booking.status === "confirmed") return mapBooking(booking);
+    if (booking.status === "cancelled")
+      throw new StoreError(409, "BOOKING_CANCELLED", "Эта заявка уже отменена.");
+    const service = await selectedService(booking.service_id, client);
+    const startsAt = new Date(booking.starts_at);
+    const duration =
+      (new Date(booking.ends_at).getTime() - startsAt.getTime()) / MINUTE;
+    const { blockedUntil } = await bookingSlot(
+      client,
+      service,
+      startsAt,
+      duration,
+    );
+    const { rows } = await client.query<DbReservation>(
+      "UPDATE studio_reservations SET status='confirmed', blocked_until=$2 WHERE id=$1 RETURNING *",
+      [booking.id, blockedUntil],
+    );
     return mapBooking(rows[0]);
   });
 }

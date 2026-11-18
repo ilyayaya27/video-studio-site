@@ -432,8 +432,17 @@
   color: #bdcfb1;
   background: #bdcfb10b;
 }
+.admin-status-pending {
+  color: #ffcf99;
+  background: #ffcf990b;
+}
 .admin-status-cancelled {
   color: #acb3a5;
+}
+.admin-booking-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .admin-empty,
 .admin-loading {

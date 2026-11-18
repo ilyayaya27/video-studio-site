@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/server/auth";
-import { cancelBooking } from "@/server/store";
+import { cancelBooking, confirmBooking } from "@/server/store";
 import {
   json,
   errorResponse,
@@ -7,7 +7,7 @@ import {
   requireSameOrigin,
   ApiError,
 } from "@/server/http";
-// Cancellation keeps the record for the admin and frees its occupied interval.
+// Confirmation is serialized with other calendar writes. Cancellation keeps the history.
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -16,13 +16,15 @@ export async function PATCH(
     requireSameOrigin(request);
     await requireAdmin();
     const body = await readJson(request);
-    if (body.status !== "cancelled")
+    if (body.status !== "cancelled" && body.status !== "confirmed")
       throw new ApiError(
         400,
         "INVALID_INPUT",
-        "Доступна только отмена записи.",
+        "Укажите, подтвердить или отменить запись.",
       );
-    return json({ booking: await cancelBooking((await context.params).id) });
+    const { id } = await context.params;
+    const update = body.status === "confirmed" ? confirmBooking : cancelBooking;
+    return json({ booking: await update(id) });
   } catch (error) {
     return errorResponse(error);
   }
