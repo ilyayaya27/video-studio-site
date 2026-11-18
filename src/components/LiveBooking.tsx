@@ -22,6 +22,11 @@ const BOOKING_DAYS = 60;
 const LAST_PAGE = Math.floor((BOOKING_DAYS - 1) / DAYS_PER_PAGE);
 const TIME_ZONE = "Europe/Moscow";
 type Slot = Availability["slots"][number];
+export type BookingSelection = {
+  serviceId: string;
+  durationMinutes: number;
+  startsAt: string;
+};
 
 type ApiFailure = Error & { status: number; code?: string };
 
@@ -114,10 +119,12 @@ export default function LiveBooking({
   requestPolicyUrl,
   requestPreview = false,
   availabilityOnly = false,
+  initialSelection,
 }: {
   requestPolicyUrl?: string;
   requestPreview?: boolean;
   availabilityOnly?: boolean;
+  initialSelection?: BookingSelection;
 }) {
   const requestMode = requestPreview || Boolean(requestPolicyUrl);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -125,7 +132,7 @@ export default function LiveBooking({
   const [catalogRevision, setCatalogRevision] = useState(0);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [serviceId, setServiceId] = useState("");
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(initialSelection?.durationMinutes ?? 0);
   const [today, setToday] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
@@ -142,7 +149,11 @@ export default function LiveBooking({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
-  const pendingFormat = useRef<string | null>(null);
+  const pendingFormat = useRef<string | null>(initialSelection?.serviceId ?? null);
+  const selectionToRestore = useRef(initialSelection);
+  const [handoffToken, setHandoffToken] = useState<string | null>(null);
+  const [handoffError, setHandoffError] = useState("");
+  const [handoffLoading, setHandoffLoading] = useState(false);
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(
     null,
@@ -173,9 +184,28 @@ export default function LiveBooking({
   // Resolve today's Moscow date after hydration to keep initial renders aligned.
   useEffect(() => {
     const date = moscowToday(new Date());
+    const selection = selectionToRestore.current;
+    const selectedDay = selection ? moscowToday(new Date(selection.startsAt)) : date;
+    const offset = (calendarDate(selectedDay).getTime() - calendarDate(date).getTime()) / 86_400_000;
     setToday(date);
-    setDay(date);
+    if (offset >= 0 && offset < BOOKING_DAYS) {
+      setDay(selectedDay);
+      setPageIndex(Math.floor(offset / DAYS_PER_PAGE));
+    } else {
+      selectionToRestore.current = undefined;
+      setDay(date);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!availabilityOnly) return;
+    const token = window.location.hash.match(/^#booking-preview=([a-f0-9]{64})$/)?.[1];
+    if (token) {
+      setHandoffToken(token);
+      window.history.replaceState(window.history.state, "", "#booking");
+      document.getElementById("booking")?.scrollIntoView();
+    }
+  }, [availabilityOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -286,6 +316,19 @@ export default function LiveBooking({
         )
           throw new Error("Invalid availability");
         setAvailability(data);
+        const selection = selectionToRestore.current;
+        if (selection) {
+          selectionToRestore.current = undefined;
+          if (selection.serviceId === service.id && selection.durationMinutes === duration) {
+            const slot = data.slots.find(
+              (candidate) => candidate.available && candidate.startsAt === selection.startsAt,
+            );
+            if (slot) {
+              setSelectedSlot(slot);
+              dialogRef.current?.showModal();
+            }
+          }
+        }
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -331,6 +374,32 @@ export default function LiveBooking({
     setSubmitError(null);
     setReceipt(null);
     dialogRef.current?.showModal();
+  }
+
+  async function continueInPreview() {
+    if (!handoffToken || !validSelection || !selectedSlot || handoffLoading) return;
+    setHandoffLoading(true);
+    setHandoffError("");
+    try {
+      const response = await fetch("/api/booking-preview-link", {
+        headers: { Authorization: `Bearer ${handoffToken}` },
+        credentials: "omit",
+        cache: "no-store",
+      });
+      const { href } = await jsonResponse<{ href: string }>(response);
+      const target = new URL(href);
+      if (target.protocol !== "https:" || target.pathname !== "/book")
+        throw new Error("Invalid preview URL");
+      target.search = new URLSearchParams({
+        serviceId,
+        durationMinutes: String(duration),
+        startsAt: selectedSlot.startsAt,
+      }).toString();
+      window.location.assign(target);
+    } catch {
+      setHandoffError("Не удалось открыть форму. Обнови ссылку для проверки и попробуй снова.");
+      setHandoffLoading(false);
+    }
   }
 
   function closeDialog() {
@@ -736,12 +805,12 @@ export default function LiveBooking({
                 id="book"
                 type="button"
                 className="button"
-                disabled={availabilityOnly || !validSelection}
+                disabled={(availabilityOnly && !handoffToken) || !validSelection || handoffLoading}
                 aria-describedby={availabilityOnly ? "booking-disclaimer" : undefined}
-                onClick={availabilityOnly ? undefined : openDialog}
+                onClick={availabilityOnly ? continueInPreview : openDialog}
               >
                 {availabilityOnly
-                  ? "Забронировать"
+                  ? handoffLoading ? "Открываем форму…" : "Забронировать"
                   : validSelection
                     ? "Продолжить"
                     : "Выбери свободное время"}
@@ -751,11 +820,14 @@ export default function LiveBooking({
               </button>
               <span id="booking-disclaimer" className="booking-disclaimer">
                 {availabilityOnly
-                  ? "Онлайн-запись пока закрыта."
+                  ? handoffToken
+                    ? "Форма для проверки откроется через Tailscale."
+                    : "Онлайн-запись пока закрыта."
                   : requestMode
                   ? "Студия свяжется с тобой, чтобы подтвердить время."
                   : "Онлайн-оплата пока недоступна."}
               </span>
+              {handoffError && <p className="live-error" role="alert">{handoffError}</p>}
             </div>
           </div>
         )}
