@@ -272,6 +272,7 @@ export default function LiveBooking({
   }, [catalog]);
 
   useEffect(() => {
+    if (!service) return;
     const choices = serviceDurations(service);
     setDuration((current) =>
       choices.includes(current)
