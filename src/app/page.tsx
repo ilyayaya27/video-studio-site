@@ -7,6 +7,7 @@ import {
   ThemeToggle,
 } from "@/components/StudioControls";
 
+// The server selects the booking mode at runtime, so one image can run either mode.
 export const dynamic = "force-dynamic";
 
 export default function Home() {
@@ -116,6 +117,7 @@ export default function Home() {
             </span>
           </div>
         </section>
+        {/* Edit these landing-page cards here and bookable services in /admin. */}
         <section id="services" className="services section">
           <div className="section-kicker">
             <span>[ 01 / ЧТО ДЕЛАЕМ ]</span>

@@ -10,6 +10,7 @@ import {
 
 type Format = "blog" | "podcast" | "interview" | "shorts";
 
+/** Both calendar modes listen for card selections. The anchor still works without JavaScript. */
 export function FormatLink({
   format,
   children,
@@ -58,6 +59,7 @@ export function InquiryButton({
 export function ThemeToggle() {
   const [light, setLight] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Keep the original storage key so existing visitors keep their theme.
   useEffect(() => {
     try {
       setLight(localStorage.getItem("signal-theme") === "light");
@@ -92,6 +94,7 @@ export function ThemeToggle() {
   );
 }
 
+/** All inquiry buttons share one preview dialog. It does not submit a booking. */
 export function InquiryDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [topic, setTopic] = useState("Обсудим твой проект");

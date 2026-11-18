@@ -41,6 +41,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     void load();
   }, [load]);
+  // Reload the shared snapshot so a mutation is reflected in every affected editor.
   const onSaved = () => {
     void load();
   };

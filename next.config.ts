@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The runtime image copies only the standalone server, static assets and public files.
   output: "standalone",
   poweredByHeader: false,
   async headers() {

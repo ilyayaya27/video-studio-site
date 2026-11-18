@@ -18,6 +18,7 @@ function derive(password: string, salt: string): Promise<Buffer> {
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const derived = await derive(password, salt);
+  // Persist the algorithm and cost with the salted hash for verification.
   return `scrypt$16384$${salt}$${derived.toString("hex")}`;
 }
 export async function verifyPassword(password: string, stored: string) {

@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 
+// Keep one lazy pool per Node process, including across Next.js development reloads.
 const runtime = globalThis as typeof globalThis & { studioDatabasePool?: Pool };
 
 export function getPool(): Pool {

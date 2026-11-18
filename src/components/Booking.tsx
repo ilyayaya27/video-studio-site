@@ -29,6 +29,7 @@ const formatChoices = Object.entries(FORMATS) as [
   (typeof FORMATS)[FormatId],
 ][];
 
+/** Design preview with synthetic slots and local state. See LiveBooking for persistence. */
 export default function Booking({ initialToday }: BookingProps) {
   const [baseMonday, setBaseMonday] = useState<string | null>(() =>
     initialToday ? nextMonday(initialToday) : null,

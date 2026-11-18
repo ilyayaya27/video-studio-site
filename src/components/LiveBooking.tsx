@@ -147,6 +147,7 @@ export default function LiveBooking() {
         addDays(today, pageIndex * DAYS_PER_PAGE + index),
       )
     : [];
+  // A selected slot is usable only while the latest response still lists it as free.
   const validSelection = Boolean(
     selectedSlot &&
       !availabilityLoading &&
@@ -156,6 +157,7 @@ export default function LiveBooking() {
       ),
   );
 
+  // Resolve today's Moscow date after hydration to keep initial renders aligned.
   useEffect(() => {
     const date = moscowToday(new Date());
     setToday(date);
@@ -210,6 +212,8 @@ export default function LiveBooking() {
     return () => controller.abort();
   }, [catalogRevision]);
 
+  // A format card can be clicked before the catalog arrives. Remember the ID and
+  // let the catalog decide whether that service is currently bookable.
   useEffect(() => {
     const onFormat = (event: Event) => {
       const requested = (event as CustomEvent<unknown>).detail;
@@ -236,6 +240,8 @@ export default function LiveBooking() {
     setSelectedSlot(null);
   }, [service]);
 
+  // Availability is tied to this service, date and duration. Abort the previous
+  // request when any of these changes, so stale results can't restore old slots.
   useEffect(() => {
     setSelectedSlot(null);
     setAvailability(null);
@@ -318,6 +324,7 @@ export default function LiveBooking() {
     if (!submittingRef.current) dialogRef.current?.close();
   }
 
+  // Keep the contacts when a visitor closes the form to choose another slot.
   function onDialogClosed() {
     if (receipt) {
       setReceipt(null);
@@ -355,6 +362,8 @@ export default function LiveBooking() {
       customerPhone: customerPhone.trim(),
       customerTelegram: customerTelegram.trim(),
     };
+    // Reuse the key when retrying the same submission after a timeout. A changed
+    // slot or contact creates a new attempt.
     const fingerprint = JSON.stringify(draft);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20_000);
@@ -380,6 +389,8 @@ export default function LiveBooking() {
     } catch (error) {
       const status = (error as Partial<ApiFailure> | null)?.status;
       if (status === 409) {
+        // Another request can take the slot after it was shown. Refresh the
+        // calendar and keep the form values for the next selection.
         setSubmitError(
           "Это время уже занято или выбор изменился. Закрой окно и выбери другое время. Введённые контакты останутся в форме.",
         );

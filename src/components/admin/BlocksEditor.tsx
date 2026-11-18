@@ -27,6 +27,7 @@ export default function BlocksEditor({
     event.preventDefault();
     setError("");
     setSuccess("");
+    // The form accepts Moscow wall time and sends the API absolute timestamps.
     const start = moscowInputToIso(startsAt),
       end = moscowInputToIso(endsAt);
     if (!start || !end || start >= end) {

@@ -6,6 +6,7 @@ import {
   readJson,
   requireSameOrigin,
 } from "@/server/http";
+// The same request key gets HTTP 200 on a successful replay. A new booking gets HTTP 201.
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request);

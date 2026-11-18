@@ -7,6 +7,7 @@ import {
   requireSameOrigin,
   ApiError,
 } from "@/server/http";
+// Cancellation keeps the record for the admin and frees its occupied interval.
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },

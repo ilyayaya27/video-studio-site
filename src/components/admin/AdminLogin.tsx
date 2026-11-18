@@ -9,6 +9,8 @@ export default function AdminLogin() {
   const [pending, setPending] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [error, setError] = useState("");
+  // An existing session can go straight to the dashboard. The API also signals
+  // when the first account still needs to be set up.
   useEffect(() => {
     const controller = new AbortController();
     adminRequest<{ authenticated: boolean; setupRequired: boolean }>(

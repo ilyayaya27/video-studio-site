@@ -34,6 +34,10 @@ function safeMessage(status: number, code?: string): string {
   return "Не удалось выполнить запрос. Изменения в форме сохранены — попробуй ещё раз.";
 }
 
+/**
+ * Admin pages share a same-origin cookie session. Login and bootstrap opt out
+ * of the default 401 redirect so they can display credential errors inline.
+ */
 export async function adminRequest<T>(
   url: string,
   init: RequestInit = {},
@@ -104,6 +108,7 @@ export function displayMoscow(value: string): string {
   }).format(date);
 }
 
+/** Interpret datetime-local fields as Moscow time and reject normalized invalid dates. */
 export function moscowInputToIso(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   const date = new Date(`${value}:00+03:00`);

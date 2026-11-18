@@ -1,2 +1,3 @@
 [Network]
+# Both Quadlets and the one-off migration container use this dedicated bridge.
 NetworkName=eyecatcher-internal

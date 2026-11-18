@@ -6,6 +6,7 @@ import {
   readJson,
   requireSameOrigin,
 } from "@/server/http";
+// Send only changed fields. The store merges them with the current service and validates the result.
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },

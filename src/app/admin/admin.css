@@ -388,6 +388,7 @@
   max-width: 100%;
   margin: 18px 0 0;
 }
+/* Keep the booking columns readable inside their horizontally scrollable wrapper. */
 .admin-bookings-table {
   border-collapse: collapse;
   width: 100%;

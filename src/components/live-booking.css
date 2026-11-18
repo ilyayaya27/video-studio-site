@@ -50,6 +50,7 @@
   color: var(--black);
   border-color: #ad3517;
 }
+/* Keep the full booking form reachable on short mobile viewports. */
 .live-booking-dialog {
   max-height: calc(100dvh - 28px);
   overflow-y: auto;

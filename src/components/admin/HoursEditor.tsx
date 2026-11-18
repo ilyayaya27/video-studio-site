@@ -42,6 +42,7 @@ export default function HoursEditor({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  // A dashboard refresh must not overwrite unsaved hours.
   useEffect(() => {
     if (!dirty) setDraft(toDraft(hours));
   }, [hours]);
@@ -72,6 +73,7 @@ export default function HoursEditor({
     }
     setPending(true);
     try {
+      // The API replaces the entire week. A closed day has both boundaries null.
       const response = await adminRequest<{ hours: WeeklyHours[] }>(
         "/api/admin/hours",
         {

@@ -1,6 +1,7 @@
 export const STUDIO_TIME_ZONE = "Europe/Moscow";
 export const MAX_WEEK_OFFSET = 7;
 
+/** The prototype uses this catalog. LiveBooking loads its services from /api/catalog. */
 export const FORMATS = {
   blog: {
     name: "Видео для блога",
@@ -46,6 +47,7 @@ export function dateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Use the studio's date when the browser and Moscow are on different calendar days. */
 export function moscowToday(now: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: STUDIO_TIME_ZONE,

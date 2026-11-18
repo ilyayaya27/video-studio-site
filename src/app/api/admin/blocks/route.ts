@@ -6,6 +6,7 @@ import {
   readJson,
   requireSameOrigin,
 } from "@/server/http";
+// A maintenance block occupies the same room as a booking and uses the same overlap constraint.
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request);

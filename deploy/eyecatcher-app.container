@@ -9,6 +9,7 @@ StartLimitBurst=5
 Image=localhost/eyecatcher:REPLACE_RELEASE
 ContainerName=eyecatcher-app
 Network=eyecatcher.network
+# Tailscale Serve forwards its private HTTPS listener to this loopback port.
 PublishPort=127.0.0.1:3100:3000
 EnvironmentFile=/etc/eyecatcher/application.env
 Environment=NODE_ENV=production

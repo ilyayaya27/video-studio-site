@@ -28,6 +28,7 @@ import {
 } from "./validation";
 
 export { StoreError } from "./validation";
+// All formats occupy the same physical room and therefore share one calendar.
 const RESOURCE = "main";
 const RESOURCE_LOCK = 823713061;
 const MINUTE = 60_000;
@@ -95,6 +96,7 @@ function mapBooking(row: DbReservation): StudioBooking {
     isTest: true,
   };
 }
+// Keep the public receipt separate from the admin view, which includes contact details.
 function receipt(row: DbReservation): BookingReceipt {
   const booking = mapBooking(row);
   return {
@@ -151,6 +153,7 @@ async function mutate<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   try {
     client = await getPool().connect();
     await client.query("BEGIN");
+    // Serialize changes to bookings, blocks, services and hours for this room.
     await client.query("SELECT pg_advisory_xact_lock($1)", [RESOURCE_LOCK]);
     const value = await fn(client);
     await client.query("COMMIT");
@@ -222,6 +225,7 @@ function moscowDay(date: Date): string {
 function weekday(day: string): number {
   return new Date(`${day}T12:00:00Z`).getUTCDay();
 }
+// Weekly hours are entered in Moscow time. Slot comparisons use absolute timestamps.
 function scheduleWindow(
   day: string,
   hours: WeeklyHours[],
@@ -287,6 +291,7 @@ export async function getAvailability(input: {
        AND starts_at < $3 AND blocked_until > $2`,
       [RESOURCE, new Date(window.opens), new Date(window.closes)],
     );
+    // Each slot includes the cleanup buffer when checking occupancy. Adjacent intervals can touch.
     const slots: Availability["slots"] = [];
     for (
       let starts = window.opens;
@@ -316,10 +321,12 @@ export async function createBooking(
   value: unknown,
 ): Promise<{ booking: BookingReceipt; replayed: boolean }> {
   const input = bookingInput(value);
+  // Hash normalized input so a formatted phone number or Telegram spelling can replay the same request.
   const fingerprint = createHash("sha256")
     .update(JSON.stringify(input))
     .digest("hex");
   return mutate(async (client) => {
+    // Check for replay before reading service and hours so a successful retry still works after edits.
     const existing = await client.query<DbReservation>(
       "SELECT * FROM studio_reservations WHERE idempotency_key=$1",
       [input.idempotencyKey],
@@ -360,6 +367,7 @@ export async function createBooking(
     }
     const id = randomUUID();
     const reference = `TEST-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
+    // PostgreSQL's exclusion constraint has the final say on overlapping bookings and blocks.
     const { rows } = await client.query<DbReservation>(
       `INSERT INTO studio_reservations (id,resource_id,kind,reference,service_id,service_name,customer_name,customer_phone,customer_telegram,
         starts_at,ends_at,blocked_until,price_rub,idempotency_key,request_fingerprint)
@@ -391,6 +399,7 @@ export async function getAdminSnapshot(): Promise<AdminSnapshot> {
       "SELECT * FROM studio_services WHERE resource_id=$1 ORDER BY created_at,id LIMIT 500",
       [RESOURCE],
     );
+    // Load a bounded list including upcoming reservations and recently created or scheduled bookings.
     const reservations = await getPool().query<
       DbReservation & { kind: "booking" | "block" }
     >(
@@ -470,6 +479,7 @@ export async function updateService(
 export async function updateHours(value: unknown): Promise<WeeklyHours[]> {
   const hours = weeklyHours(value);
   return mutate(async (client) => {
+    // Changes to weekly hours must still accommodate every confirmed booking and its buffer.
     const existing = await client.query<{
       starts_at: Date;
       blocked_until: Date;
@@ -535,6 +545,7 @@ export async function deleteBlock(idValue: string): Promise<void> {
   });
 }
 
+// The exclusion constraint ignores cancelled rows, so cancellation releases the slot and retains its history.
 export async function cancelBooking(idValue: string): Promise<StudioBooking> {
   const id = identifier(idValue);
   return mutate(async (client) => {

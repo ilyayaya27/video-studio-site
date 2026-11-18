@@ -7,8 +7,10 @@ Public:
 - GET /api/availability?serviceId=...&date=YYYY-MM-DD&durationMinutes=120 -> Availability
 - POST /api/bookings (JSON BookingInput) -> { booking: BookingReceipt }, status201/200 for replay,409 conflicting time.
 
+`BookingInput` requires `serviceId`, `durationMinutes`, `startsAt` with timezone, `customerName`, `customerPhone`, `customerTelegram`, and `idempotencyKey`. Telegram accepts an optional leading `@`. The API normalizes phone numbers and usernames before checking idempotency. Booking receipts omit customer contacts.
+
 Admin (all authentication required; unsafe methods require Origin matching APP_ORIGIN and JSON):
-- GET /api/admin/snapshot -> AdminSnapshot (upcoming and recent records; bounded results)
+- GET /api/admin/snapshot -> AdminSnapshot (upcoming and recent records; bounded results). Bookings include `customerName`, `customerPhone`, and `customerTelegram`. The latter two can be null for bookings created before migration 003.
 - POST /api/admin/services -> { service:StudioService }, body full service fields except id
 - PATCH /api/admin/services/{id} -> { service:StudioService }, body partial allowed fields
 - PUT /api/admin/hours -> {hours:WeeklyHours[]}, body {hours: full seven-day list}

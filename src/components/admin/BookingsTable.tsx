@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { StudioBooking, StudioService } from "@/lib/contracts";
 import { adminRequest, displayMoscow, requestMessage } from "./api";
 
+/** Compare a UTC booking timestamp to the date filter using the studio's local day. */
 function dayMoscow(value: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Moscow",

@@ -9,6 +9,7 @@ const migrationsDirectory = resolve(
   "../migrations",
 );
 
+// Applied migration bytes are immutable. Add a new numbered SQL file for any later schema change.
 export async function runMigrations(
   connectionString = process.env.DATABASE_URL,
 ) {
@@ -23,6 +24,7 @@ export async function runMigrations(
   try {
     client = await pool.connect();
     await client.query("BEGIN");
+    // One migrator can advance the schema at a time, and all pending migrations commit together.
     await client.query("SELECT pg_advisory_xact_lock($1)", [823713060]);
     await client.query(`CREATE TABLE IF NOT EXISTS studio_schema_migrations (
       version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now()

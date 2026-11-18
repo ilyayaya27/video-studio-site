@@ -27,6 +27,7 @@ export type StudioBooking = {
   serviceId: string;
   serviceName: string;
   customerName: string;
+  // Bookings created before the contact migration have neither field.
   customerPhone: string | null;
   customerTelegram: string | null;
   startsAt: string;
@@ -36,6 +37,7 @@ export type StudioBooking = {
   createdAt: string;
   isTest: true;
 };
+/** Public booking response. Keep contact details in the authenticated admin API. */
 export type BookingReceipt = Pick<
   StudioBooking,
   | "id"
@@ -54,6 +56,7 @@ export type Catalog = {
   isTest: true;
 };
 export type Availability = {
+  // date is a Moscow calendar date. Slot boundaries are ISO timestamps.
   date: string;
   timeZone: "Europe/Moscow";
   slots: { startsAt: string; endsAt: string; available: boolean }[];

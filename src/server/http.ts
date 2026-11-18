@@ -33,6 +33,7 @@ export function appOrigin(): string {
     );
   }
 }
+// Use the configured public origin for writes because the reverse proxy forwards to loopback.
 export function requireSameOrigin(request: Request) {
   if (request.headers.get("origin") !== appOrigin())
     throw new ApiError(
@@ -60,6 +61,7 @@ export async function readJson(
     throw new ApiError(415, "INVALID_INPUT", "Отправь форму в формате JSON.");
   const reader = request.body?.getReader();
   if (!reader) throw new ApiError(400, "INVALID_INPUT", "Заполни форму.");
+  // Enforce the limit as bytes arrive, even with no Content-Length header.
   const chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
@@ -89,6 +91,7 @@ export async function readJson(
     );
   }
 }
+// Store errors with these codes carry user-facing messages safe to return.
 const SAFE_CODES = new Set([
   "CONFLICT",
   "INVALID_INPUT",
@@ -131,6 +134,7 @@ export function errorResponse(error: unknown): Response {
     { status: 503, headers: { "Cache-Control": "no-store" } },
   );
 }
+// A proxy must always fetch fresh availability and must never cache an admin response.
 export function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,

@@ -41,6 +41,7 @@ export default function ServiceEditor({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const prefix = service ? `service-${service.id}` : "service-new";
+  // Keep unsaved edits if a different dashboard section refreshes the catalog.
   useEffect(() => {
     if (!dirty) setDraft(draftFrom(service));
   }, [service]);
@@ -57,6 +58,7 @@ export default function ServiceEditor({
       max = Number(draft.maxDurationMinutes),
       step = Number(draft.stepMinutes),
       buffer = Number(draft.bufferMinutes);
+    // null leaves the price unannounced. Zero is an explicit price.
     const price = draft.priceRub.trim() === "" ? null : Number(draft.priceRub);
     if (
       ![min, max, step, buffer].every(Number.isInteger) ||

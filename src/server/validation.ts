@@ -192,6 +192,7 @@ export function weeklyHours(value: unknown): WeeklyHours[] {
   return hours.sort((a, b) => a.weekday - b.weekday);
 }
 
+// Normalize Russian local forms to +7 and keep international input in +country-code form.
 function bookingPhone(value: unknown): string {
   const message = "Укажите телефон с кодом страны, например +7 900 000-00-00.";
   const phone = text(value, 7, 40, message).replace(/[ .()\u00a0\u202f-]/g, "");
@@ -202,6 +203,7 @@ function bookingPhone(value: unknown): string {
   return invalid(message);
 }
 
+// Store the case-insensitive username without its display prefix.
 function bookingTelegram(value: unknown): string {
   const message = "Укажите ник в Telegram латиницей, например @test_author.";
   const username = text(value, 1, 33, message).replace(/^@/, "");

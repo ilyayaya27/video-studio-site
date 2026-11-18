@@ -6,6 +6,7 @@ import { ApiError, appOrigin } from "./http";
 const SESSION_SECONDS = 12 * 60 * 60;
 const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
+// The HTTPS cookie is host-bound. Local development over HTTP uses a separate name.
 const cookieName = () =>
   appOrigin().startsWith("https:")
     ? "__Host-eyecatcher_session"
@@ -76,6 +77,7 @@ function credentials(input: Record<string, unknown>, setup: boolean) {
 }
 async function setSession(adminId: string) {
   const token = randomBytes(32).toString("base64url");
+  // Only the browser receives the raw token. PostgreSQL stores its hash and expiry.
   const pool = getPool();
   await pool.query("DELETE FROM admin_sessions WHERE expires_at<=now()");
   await pool.query(
@@ -133,6 +135,7 @@ export async function setup(input: Record<string, unknown>) {
   let id: string;
   try {
     await client.query("BEGIN");
+    // Serialize initial setup so a valid link cannot create two first administrators.
     await client.query("SELECT pg_advisory_xact_lock(751102)");
     if ((await client.query("SELECT 1 FROM admin_users LIMIT 1")).rowCount)
       throw new ApiError(

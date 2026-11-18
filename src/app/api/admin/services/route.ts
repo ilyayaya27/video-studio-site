@@ -6,6 +6,7 @@ import {
   readJson,
   requireSameOrigin,
 } from "@/server/http";
+// Service edits apply to future bookings. Existing bookings keep the saved service name and price.
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request);

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Shared shell for dashboard, login and setup. Admin API routes enforce access. */
 export default function AdminLayout({
   children,
 }: {

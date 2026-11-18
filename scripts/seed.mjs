@@ -16,6 +16,7 @@ export async function seedTestData(
   try {
     client = await pool.connect();
     await client.query("BEGIN");
+    // Use the same lock as live calendar edits. Existing rows retain their admin settings.
     await client.query("SELECT pg_advisory_xact_lock($1)", [823713061]);
     const services = [
       [

@@ -17,6 +17,8 @@ export default function AdminSetup() {
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
+    // Keep the one-time token in a fragment so it stays out of the page request,
+    // then remove the fragment from browser history and hold it in memory only.
     const hash = window.location.hash.slice(1);
     window.history.replaceState(
       null,

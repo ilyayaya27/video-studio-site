@@ -6,6 +6,7 @@ import {
   readJson,
   requireSameOrigin,
 } from "@/server/http";
+// The store validates and replaces the full weekly schedule in one transaction.
 export async function PUT(request: Request) {
   try {
     requireSameOrigin(request);

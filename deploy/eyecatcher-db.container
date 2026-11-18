@@ -8,6 +8,7 @@ Image=docker.io/library/postgres:16-alpine
 ContainerName=eyecatcher-db
 Network=eyecatcher.network
 EnvironmentFile=/etc/eyecatcher/database.env
+# Keep the database across replacements of the PostgreSQL container.
 Volume=/srv/music/eyecatcher/postgres:/var/lib/postgresql/data:Z
 Exec=postgres -c shared_buffers=64MB -c max_connections=25 -c work_mem=4MB
 PodmanArgs=--memory=384m --cpus=1 --pids-limit=160
