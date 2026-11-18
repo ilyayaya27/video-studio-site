@@ -192,6 +192,24 @@ export function weeklyHours(value: unknown): WeeklyHours[] {
   return hours.sort((a, b) => a.weekday - b.weekday);
 }
 
+function bookingPhone(value: unknown): string {
+  const message = "Укажите телефон с кодом страны, например +7 900 000-00-00.";
+  const phone = text(value, 7, 40, message).replace(/[ .()\u00a0\u202f-]/g, "");
+  if (/^[+]7\d{10}$/.test(phone)) return phone;
+  if (/^[78]\d{10}$/.test(phone)) return "+7" + phone.slice(1);
+  if (/^\d{10}$/.test(phone)) return "+7" + phone;
+  if (/^[+][1-9]\d{6,14}$/.test(phone) && !phone.startsWith("+7")) return phone;
+  return invalid(message);
+}
+
+function bookingTelegram(value: unknown): string {
+  const message = "Укажите ник в Telegram латиницей, например @test_author.";
+  const username = text(value, 1, 33, message).replace(/^@/, "");
+  if (!/^[a-zA-Z0-9_]{1,32}$/.test(username) || !/[a-zA-Z0-9]/.test(username))
+    return invalid(message);
+  return username.toLowerCase();
+}
+
 export function bookingInput(value: unknown): BookingInput {
   const row = object(value);
   onlyKeys(row, [
@@ -199,17 +217,10 @@ export function bookingInput(value: unknown): BookingInput {
     "durationMinutes",
     "startsAt",
     "customerName",
-    "customerEmail",
+    "customerPhone",
+    "customerTelegram",
     "idempotencyKey",
   ]);
-  const customerEmail = text(
-    row.customerEmail,
-    3,
-    254,
-    "Укажите корректную электронную почту.",
-  ).toLowerCase();
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(customerEmail))
-    invalid("Укажите корректную электронную почту.");
   const idempotencyKey = text(
     row.idempotencyKey,
     16,
@@ -228,7 +239,8 @@ export function bookingInput(value: unknown): BookingInput {
       120,
       "Укажите имя до 120 символов.",
     ),
-    customerEmail,
+    customerPhone: bookingPhone(row.customerPhone),
+    customerTelegram: bookingTelegram(row.customerTelegram),
     idempotencyKey,
   };
 }

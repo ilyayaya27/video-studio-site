@@ -31,6 +31,7 @@ export default function BookingsTable({
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const query = search.trim().toLocaleLowerCase("ru-RU");
   const shown = useMemo(
     () =>
       bookings.filter(
@@ -38,12 +39,15 @@ export default function BookingsTable({
           (status === "all" || booking.status === status) &&
           (!service || booking.serviceId === service) &&
           (!date || dayMoscow(booking.startsAt) === date) &&
-          (!search.trim() ||
-            `${booking.customerName} ${booking.customerEmail} ${booking.reference}`
-              .toLocaleLowerCase("ru-RU")
-              .includes(search.trim().toLocaleLowerCase("ru-RU"))),
+          (!query ||
+            [
+              booking.customerName,
+              booking.customerPhone ?? "",
+              booking.customerTelegram ? `@${booking.customerTelegram}` : "",
+              booking.reference,
+            ].some((value) => value.toLocaleLowerCase("ru-RU").includes(query))),
       ),
-    [bookings, status, service, date, search],
+    [bookings, status, service, date, query],
   );
   async function cancel(booking: StudioBooking) {
     if (
@@ -109,14 +113,14 @@ export default function BookingsTable({
           />
         </label>
         <label>
-          Клиент или номер
+          Поиск по брони
           <input
             type="search"
             name="booking-search"
             autoComplete="off"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Имя, email или номер…"
+            placeholder="Имя, телефон, @ник, номер"
           />
         </label>
       </div>
@@ -179,7 +183,14 @@ export default function BookingsTable({
                   </td>
                   <td>
                     <strong>{booking.customerName}</strong>
-                    <span className="admin-email">{booking.customerEmail}</span>
+                    {booking.customerPhone && (
+                      <span>{booking.customerPhone}</span>
+                    )}
+                    {booking.customerTelegram && (
+                      <span className="admin-telegram">
+                        @{booking.customerTelegram}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <span

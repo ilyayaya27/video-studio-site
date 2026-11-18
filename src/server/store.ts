@@ -50,7 +50,8 @@ type DbReservation = QueryResultRow & {
   service_id: string;
   service_name: string;
   customer_name: string;
-  customer_email: string;
+  customer_phone: string | null;
+  customer_telegram: string | null;
   starts_at: Date;
   ends_at: Date;
   blocked_until: Date;
@@ -84,7 +85,8 @@ function mapBooking(row: DbReservation): StudioBooking {
     serviceId: row.service_id,
     serviceName: row.service_name,
     customerName: row.customer_name,
-    customerEmail: row.customer_email,
+    customerPhone: row.customer_phone,
+    customerTelegram: row.customer_telegram,
     startsAt: iso(row.starts_at),
     endsAt: iso(row.ends_at),
     status: row.status,
@@ -359,9 +361,9 @@ export async function createBooking(
     const id = randomUUID();
     const reference = `TEST-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
     const { rows } = await client.query<DbReservation>(
-      `INSERT INTO studio_reservations (id,resource_id,kind,reference,service_id,service_name,customer_name,customer_email,
+      `INSERT INTO studio_reservations (id,resource_id,kind,reference,service_id,service_name,customer_name,customer_phone,customer_telegram,
         starts_at,ends_at,blocked_until,price_rub,idempotency_key,request_fingerprint)
-       VALUES ($1,$2,'booking',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+       VALUES ($1,$2,'booking',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       [
         id,
         RESOURCE,
@@ -369,7 +371,8 @@ export async function createBooking(
         service.id,
         service.name,
         input.customerName,
-        input.customerEmail,
+        input.customerPhone,
+        input.customerTelegram,
         startsAt,
         endsAt,
         blockedUntil,

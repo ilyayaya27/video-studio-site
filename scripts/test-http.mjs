@@ -156,9 +156,21 @@ try {
     durationMinutes: 60,
     startsAt: chosen.slot.startsAt,
     customerName: "HTTP Test",
-    customerEmail: "http-test@example.com",
+    customerPhone: "8 (000) 000-00-00",
+    customerTelegram: "@Http_Test",
     idempotencyKey: randomUUID(),
   };
+  for (const fields of [
+    { customerPhone: "123" },
+    { customerTelegram: "" },
+    { customerEmail: "old@example.invalid" },
+  ]) {
+    const invalid = await request("/api/bookings", {
+      method: "POST",
+      body: { ...body, ...fields },
+    });
+    assert.equal(invalid.status, 400);
+  }
   const secondBody = { ...body, idempotencyKey: randomUUID() };
   const results = await Promise.all([
     request("/api/bookings", { method: "POST", body }),
@@ -167,11 +179,28 @@ try {
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
   const winner = results.find((r) => r.status === 201);
   ids.push(winner.data.booking.id);
+  for (const field of ["customerName", "customerPhone", "customerTelegram"]) {
+    assert.equal(Object.hasOwn(winner.data.booking, field), false);
+  }
+  const admin = await request("/api/admin/snapshot", { cookie });
+  assert.equal(admin.status, 200);
+  const saved = admin.data.bookings.find(
+    (booking) => booking.id === winner.data.booking.id,
+  );
+  assert.ok(saved);
+  assert.equal(saved.customerName, body.customerName);
+  assert.equal(saved.customerPhone, "+70000000000");
+  assert.equal(saved.customerTelegram, "http_test");
+  assert.equal(Object.hasOwn(saved, "customerEmail"), false);
   const winningBody = results[0].status === 201 ? body : secondBody;
   {
     const replay = await request("/api/bookings", {
       method: "POST",
-      body: winningBody,
+      body: {
+        ...winningBody,
+        customerPhone: "+7 000 000-00-00",
+        customerTelegram: "http_test",
+      },
     });
     assert.equal(replay.status, 200);
     assert.equal(replay.data.booking.id, winner.data.booking.id);
@@ -179,7 +208,7 @@ try {
       (
         await request("/api/bookings", {
           method: "POST",
-          body: { ...winningBody, customerEmail: "different@example.com" },
+          body: { ...winningBody, customerTelegram: "different_user" },
         })
       ).status,
       409,
@@ -367,6 +396,7 @@ try {
         "HttpOnly-SameSite-session",
         "concurrent-booking-conflict",
         "booking-validation",
+        "booking-contacts-admin-only",
         "request-body-limit",
         "schedule-conflict",
         "cancel-and-release",

@@ -27,7 +27,8 @@ export type StudioBooking = {
   serviceId: string;
   serviceName: string;
   customerName: string;
-  customerEmail: string;
+  customerPhone: string | null;
+  customerTelegram: string | null;
   startsAt: string;
   endsAt: string;
   status: "confirmed" | "cancelled";
@@ -63,7 +64,8 @@ export type BookingInput = {
   durationMinutes: number;
   startsAt: string;
   customerName: string;
-  customerEmail: string;
+  customerPhone: string;
+  customerTelegram: string;
   idempotencyKey: string;
 };
 export type AdminSnapshot = {

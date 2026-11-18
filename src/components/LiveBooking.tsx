@@ -127,7 +127,8 @@ export default function LiveBooking() {
   const [availabilityRevision, setAvailabilityRevision] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerTelegram, setCustomerTelegram] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
@@ -321,7 +322,8 @@ export default function LiveBooking() {
     if (receipt) {
       setReceipt(null);
       setCustomerName("");
-      setCustomerEmail("");
+      setCustomerPhone("");
+      setCustomerTelegram("");
       idempotencyRef.current = null;
     }
   }
@@ -350,7 +352,8 @@ export default function LiveBooking() {
       durationMinutes: duration,
       startsAt: selectedSlot.startsAt,
       customerName: customerName.trim(),
-      customerEmail: customerEmail.trim(),
+      customerPhone: customerPhone.trim(),
+      customerTelegram: customerTelegram.trim(),
     };
     const fingerprint = JSON.stringify(draft);
     const controller = new AbortController();
@@ -378,7 +381,7 @@ export default function LiveBooking() {
       const status = (error as Partial<ApiFailure> | null)?.status;
       if (status === 409) {
         setSubmitError(
-          "Это время уже занято или выбор изменился. Закрой окно и выбери другое время — имя и email сохранены.",
+          "Это время уже занято или выбор изменился. Закрой окно и выбери другое время. Введённые контакты останутся в форме.",
         );
         setSelectedSlot(null);
         setAvailabilityRevision((value) => value + 1);
@@ -433,7 +436,7 @@ export default function LiveBooking() {
           </p>
         </div>
         <p className="live-test-notice">
-          Это закрытая тестовая версия. Вводи вымышленные имя и email. Услуги,
+          Это закрытая тестовая версия. Вводи вымышленные имя и контакты. Услуги,
           тарифы и доступность ещё согласуются — такая запись не подтверждает
           реальную съёмку.
         </p>
@@ -752,7 +755,7 @@ export default function LiveBooking() {
             </p>
             <p className="dialog-note">
               Запись сохранена в тестовой базе. Реальная съёмка не
-              забронирована, оплата не списывалась, письмо не отправлялось.
+              забронирована, оплата не списывалась.
               Администратор может отменить тестовую бронь.
             </p>
             <button
@@ -792,23 +795,35 @@ export default function LiveBooking() {
                   onChange={(event) => setCustomerName(event.target.value)}
                   placeholder="Например, Тестовый автор…"
                 />
-                <label htmlFor="booking-customer-email">Тестовый email</label>
+                <label htmlFor="booking-customer-phone">Телефон</label>
                 <input
-                  id="booking-customer-email"
-                  name="customerEmail"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
+                  id="booking-customer-phone"
+                  name="customerPhone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  maxLength={40}
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  placeholder="+7 (900) 000-00-00"
+                />
+                <label htmlFor="booking-customer-telegram">Ник в Telegram</label>
+                <input
+                  id="booking-customer-telegram"
+                  name="customerTelegram"
+                  type="text"
+                  autoCapitalize="none"
+                  autoComplete="off"
                   spellCheck={false}
                   required
-                  maxLength={254}
-                  value={customerEmail}
-                  onChange={(event) => setCustomerEmail(event.target.value)}
-                  placeholder="tester@example.com"
+                  maxLength={33}
+                  value={customerTelegram}
+                  onChange={(event) => setCustomerTelegram(event.target.value)}
+                  placeholder="@test_author"
                 />
                 <p className="dialog-note" id="booking-test-notice">
-                  Используй вымышленные данные. Нажатие создаст запись в
-                  тестовой базе, без реального заказа, оплаты и отправки писем.
+                  Используй вымышленные данные. Бронь сохранится в тестовой базе
+                  без оплаты и отправки сообщений.
                 </p>
               </fieldset>
               {submitError && (

@@ -26,7 +26,7 @@ if (!databaseName.endsWith("_test"))
   throw new Error("Dedicated test database name must end with _test");
 process.env.DATABASE_URL = url;
 const token = randomUUID();
-const email = `test-${token}@example.invalid`;
+const telegram = `test_${token.replaceAll("-", "").slice(0, 27)}`;
 const serviceIds: string[] = [];
 const blockIds: string[] = [];
 let originalHours: WeeklyHours[] | undefined;
@@ -41,7 +41,8 @@ function input(
     startsAt,
     durationMinutes,
     customerName: "Тестовый посетитель",
-    customerEmail: email,
+    customerPhone: "+7 000 000-00-00",
+    customerTelegram: telegram,
     idempotencyKey: randomUUID(),
   };
 }
@@ -209,8 +210,8 @@ main()
     const pool = getPool();
     // Only delete rows created by this invocation, never unrelated test records.
     await pool.query(
-      "DELETE FROM studio_reservations WHERE customer_email=$1 OR id::text=ANY($2::text[])",
-      [email, blockIds],
+      "DELETE FROM studio_reservations WHERE customer_telegram=$1 OR id::text=ANY($2::text[])",
+      [telegram, blockIds],
     );
     await pool.query("DELETE FROM studio_services WHERE id=ANY($1::text[])", [
       serviceIds,
