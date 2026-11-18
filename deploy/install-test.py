@@ -10,11 +10,16 @@ if not archive.is_file():raise SystemExit('Deployment archive not found')
 ssh=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=12','-i',str(pathlib.Path.home()/'.ssh/id_ed25519_orangepi'),'root@100.97.1.111']
 remote_dir='/srv/music/eyecatcher/releases/'+args.release
 subprocess.run(ssh+['mkdir -p '+shlex.quote(remote_dir)],check=True)
-print('Transferring verified ARM64 deployment archive…',flush=True)
-subprocess.run(['scp','-q','-o','BatchMode=yes','-i',str(pathlib.Path.home()/'.ssh/id_ed25519_orangepi'),str(archive),'root@100.97.1.111:'+remote_dir+'/application.oci.tar'],check=True)
 hash_value=hashlib.sha256()
 with archive.open('rb')as f:
     for block in iter(lambda:f.read(1024*1024),b''):hash_value.update(block)
+remote_archive=remote_dir+'/application.oci.tar'
+existing=subprocess.run(ssh+['sha256sum '+shlex.quote(remote_archive)],capture_output=True,text=True,timeout=30)
+if existing.returncode or existing.stdout.split()[0]!=hash_value.hexdigest():
+    print('Transferring verified ARM64 deployment archive…',flush=True)
+    subprocess.run(['scp','-q','-o','BatchMode=yes','-i',str(pathlib.Path.home()/'.ssh/id_ed25519_orangepi'),str(archive),'root@100.97.1.111:'+remote_archive],check=True)
+else:
+    print('Existing ARM64 archive on music-pi passed SHA-256 verification.',flush=True)
 token=secrets.token_urlsafe(32)
 origin='https://music-pi.tailc44843.ts.net:8447'
 files={name:(root/'deploy'/name).read_text()for name in ['eyecatcher.network','eyecatcher-db.container','eyecatcher-app.container','eyecatcher-db-backup.sh','eyecatcher-backup.service','eyecatcher-backup.timer']}

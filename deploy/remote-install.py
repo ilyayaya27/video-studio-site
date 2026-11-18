@@ -45,7 +45,10 @@ def main():
     if existing8447 and not any(v.get('Handlers',{}).get('/',{}).get('Proxy')=='http://127.0.0.1:3100'for k,v in before.get('Web',{}).items()if k.endswith(':8447')):raise RuntimeError('Port 8447 already belongs to another service')
     if not existing8447:
         listening=command(['ss','-H','-lnt'],'check ports')
-        if any(line.split()[3].endswith(':8447')or line.split()[3].endswith(':3100')for line in listening.splitlines()):raise RuntimeError('A requested port is already in use')
+        occupied={line.split()[3].rsplit(':',1)[-1] for line in listening.splitlines()}
+        existing_app=subprocess.run(['systemctl','is-active','--quiet','eyecatcher-app.service']).returncode==0
+        if '8447' in occupied or ('3100' in occupied and not existing_app):
+            raise RuntimeError('A requested port is already in use')
     watched=['navidrome','octo-fiesta','yt-bridge','wave-web','mihomo','tailscaled','adguardhome','vaultwarden','searxng','zabbix-server']
     baseline={u:status(u+'.service')for u in watched}
     command(['podman','load','-i',str(archive)],'load verified ARM64 image',timeout=240)
@@ -89,7 +92,7 @@ def main():
     command(invocation+['scripts/migrate.mjs'],'run versioned migrations')
     command(invocation+['scripts/seed.mjs','--test-data'],'seed explicit test catalog')
     command(['systemctl','restart','eyecatcher-app.service'],'start only eyecatcher application')
-    wait_for(lambda:probe('http://127.0.0.1:3100/api/health')==200,'application health')
+    wait_for(lambda:probe('http://127.0.0.1:3100/api/health')==200,'application health',attempts=8)
     added=False;rollback_armed=False
     try:
         if not existing8447:

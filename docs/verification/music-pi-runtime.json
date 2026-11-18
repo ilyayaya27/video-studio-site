@@ -1,0 +1,33 @@
+{
+  "browser": {
+    "url": "https://music-pi.tailc44843.ts.net:8447",
+    "arm64_browser_booking": true,
+    "overlap_rejected_by_live_server": true,
+    "test_reference": "TEST-27AECD75C526",
+    "admin_login_redirect": true,
+    "private_data_requires_session": true,
+    "admin_setup_required": true,
+    "responsive_widths": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "browser_errors": []
+  },
+  "admin": {
+    "secure_admin_cookie": true,
+    "saved_booking_visible_and_cancelled": true,
+    "service_edit_visible_in_catalog": true,
+    "weekly_hours_edit_visible_in_catalog": true,
+    "block_created_and_removed": true,
+    "logout_revoked_access": true,
+    "owner_setup_ready_after_cleanup": true
+  },
+  "music_endpoints_ok": true,
+  "existing_tailscale_routes_preserved": true,
+  "funnel_enabled_for_release": false,
+  "database_host_port": null,
+  "app_loopback_port": 3100,
+  "app_restarted_catalog_persisted": true
+}

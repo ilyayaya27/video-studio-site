@@ -1,0 +1,28 @@
+{
+  "status": "verified",
+  "timestamp_utc": "2026-11-18T01:43:13.633061+00:00",
+  "release": "99b3e53ffd6eba1f98a164e4dc0f9051e2a80f92",
+  "url": "https://music-pi.tailc44843.ts.net:8447",
+  "image": "localhost/eyecatcher:sha-99b3e53ffd6eba1f98a164e4dc0f9051e2a80f92",
+  "image_id": "695624b8e8020663ee6b488dc518e08830f4a05276c281287d292f6c2896f3cb",
+  "database_image_id": "c54a696c68013b2f8f42f479e00a2b6ad24c5ef10ee31cdfb8972cec3dad7eb7",
+  "app_state": "active",
+  "db_state": "active",
+  "existing_services": {
+    "navidrome": "active",
+    "octo-fiesta": "active",
+    "yt-bridge": "active",
+    "wave-web": "active",
+    "mihomo": "active",
+    "tailscaled": "active",
+    "adguardhome": "active",
+    "vaultwarden": "active",
+    "searxng": "active",
+    "zabbix-server": "active"
+  },
+  "backup": "/srv/music/eyecatcher/backups/eyecatcher-20261118T014309Z.sql.age",
+  "backup_bytes": 13743,
+  "config_backup_directory": "/srv/music/eyecatcher/deployment-backups/20261118T014245Z",
+  "setup_ready": true,
+  "real_payments": false
+}
